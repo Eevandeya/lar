@@ -1,16 +1,7 @@
-// This config loading logic should probably be refactored before we add more stuff to it.
-//
-// It kinda grew organically during development, without much of an overall plan,
-// so some parts may feel inconsistent or a bit random.
-//
-// Either refactor it properly with the bigger picture in mind, or just use
-// something like Viper.
-
 package config
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"os"
 
@@ -18,84 +9,229 @@ import (
 )
 
 var ErrNilConfig = errors.New("config is nil")
-var ErrGatewayNotConfigured = errors.New("no gateway in client config")
+var ErrNoMachines = errors.New("no machines in config")
 
-var defaultServerConfig = Server{
-	Host:      IP(net.ParseIP("0.0.0.0")),
-	Broadcast: IP(net.ParseIP("255.255.255.255")),
-	Port:      8080,
-	TLSConfig: nil,
+var defaultServerPort = uint16(8080)
+var defaultServerHost = net.ParseIP("0.0.0.0")
+var defaultServerBroadcast = net.ParseIP("192.168.1.255")
+var defaultSSHPort = uint16(22)
+
+func decodeGateway(data []byte) (*GatewayConfigRaw, error) {
+	var cfg GatewayConfigRaw
+
+	err := yaml.Unmarshal(data, &cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
 }
 
-const defaultSSHPort = 22
-
-func validateRequiredValues(cfg *GatewayConfig) error {
-	if cfg == nil {
-		return &Error{ErrNilConfig}
-	}
-	var missing []string
-
-	if cfg.Server.Secret == "" {
-		missing = append(missing, "server.secret")
-	}
-
-	if cfg.Server.ARPInterfaceName == "" {
-		missing = append(missing, "server.arp-interface")
-	}
-
-	for key, value := range cfg.Machines {
-		if value == nil {
-			cfg.Machines[key] = &Machine{}
-			value = cfg.Machines[key]
-		}
-
-		prefix := fmt.Sprintf("machines.%s", key)
-
-		if value.Address == nil {
-			missing = append(missing, prefix+".address")
-		}
-		if value.MAC == nil {
-			missing = append(missing, prefix+".mac")
-		}
-		if value.IdentityFilePath == "" {
-			missing = append(missing, prefix+".identity-file")
-		}
-	}
-
-	if missing != nil {
-		return MissingConfigValuesErr(missing)
-	}
-	return nil
-}
-
-func validateTLSConfig(tls *TLSConfig) error {
+func validateTLSConfig(tls *TLSConfigRaw) error {
 	if tls == nil {
 		return nil
 	}
 
-	if tls.CertificateFilePath == "" && tls.KeyFilePath != "" {
-		return IncompleteTLSConfigErr{Type: CertificatePathMissing}
-	} else if tls.CertificateFilePath != "" && tls.KeyFilePath == "" {
-		return IncompleteTLSConfigErr{Type: PrivateKeyPathMissing}
+	tlsFieldErr := NestedFieldError{
+		Field: "tls",
+		Type:  Incomplete,
 	}
+
+	if tls.KeyFilePath == nil {
+		tlsFieldErr.Errors = append(tlsFieldErr.Errors, FieldError{Field: "key-file"})
+	}
+
+	if tls.CertificateFilePath == nil {
+		tlsFieldErr.Errors = append(tlsFieldErr.Errors, FieldError{Field: "cert-file"})
+	}
+
+	if len(tlsFieldErr.Errors) > 0 {
+		return tlsFieldErr
+	}
+
 	return nil
 }
 
-func normalizeConfig(cfg *GatewayConfig) {
-	if cfg.Server.TLSConfig == nil {
-		return
+func validateSSHConfig(ssh *SSHConfigRaw) error {
+	if ssh == nil {
+		return nil
 	}
-	if cfg.Server.TLSConfig.CertificateFilePath == "" && cfg.Server.TLSConfig.KeyFilePath == "" {
-		cfg.Server.TLSConfig = nil
+
+	sshFieldErr := NestedFieldError{
+		Field: "ssh",
+		Type:  Incomplete,
 	}
+
+	if ssh.User == nil {
+		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "user"})
+	}
+
+	if ssh.IdentityFilePath == nil {
+		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "identity-file"})
+	}
+
+	if len(sshFieldErr.Errors) > 0 {
+		return sshFieldErr
+	}
+
+	return nil
 }
 
-func setDefaultMachineValues(machines map[string]*Machine) {
-	for key := range machines {
-		if machines[key].SSHPort == 0 {
-			machines[key].SSHPort = defaultSSHPort
+func validateGateway(raw *GatewayConfigRaw) error {
+	if raw == nil {
+		return ErrNilConfig
+	}
+
+	var configErr ConfigError
+
+	if raw.Server == nil {
+		configErr.AddFieldErr("server")
+	} else {
+		serverFieldErr := NestedFieldError{Field: "server", Type: Container}
+
+		if raw.Server.Secret == nil {
+			serverFieldErr.AddFieldErr("secret")
+		}
+
+		err := validateTLSConfig(raw.Server.TLSConfig)
+		if err != nil {
+			serverFieldErr.Add(err)
+		}
+
+		configErr.AddIfNotEmpty(serverFieldErr)
+	}
+
+	if len(raw.Machines) == 0 {
+		configErr.AddFieldErr("machines")
+	}
+
+	machinesFieldErr := NestedFieldError{Field: "machines", Type: Container}
+
+	for key, value := range raw.Machines {
+		machineFieldErr := NestedFieldError{Field: key, Type: Container}
+
+		if value == nil {
+			machineFieldErr.AddFieldErr(key)
+		} else {
+			if value.Address == nil {
+				machineFieldErr.AddFieldErr("address")
+			}
+
+			err := validateSSHConfig(value.SSHConfig)
+			if err != nil {
+				machineFieldErr.Add(err)
+			}
+		}
+
+		machinesFieldErr.AddIfNotEmpty(machineFieldErr)
+	}
+
+	configErr.AddIfNotEmpty(machinesFieldErr)
+
+	if len(configErr.Errors) > 0 {
+		return configErr
+	}
+
+	return nil
+}
+
+func buildTLSConfig(raw *TLSConfigRaw) (*TLSConfig, error) {
+	if raw == nil {
+		return nil, nil
+	}
+
+	return &TLSConfig{
+		CertificateFilePath: *raw.CertificateFilePath,
+		KeyFilePath:         *raw.KeyFilePath,
+	}, nil
+}
+
+func buildSSHConfig(raw *SSHConfigRaw, machine string) (*SSHConfig, error) {
+	if raw == nil {
+		return nil, nil
+	}
+
+	var sshPort uint16
+
+	if raw.Port == nil {
+		sshPort = defaultSSHPort
+	} else {
+		sshPort = *raw.Port
+	}
+
+	return &SSHConfig{
+		User:             *raw.User,
+		Port:             sshPort,
+		IdentityFilePath: *raw.IdentityFilePath,
+	}, nil
+}
+
+// Call only after validateGateway(raw)
+func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
+	cfg := GatewayConfig{
+		Machines: make(map[string]*Machine),
+	}
+
+	cfg.Server.Secret = *raw.Server.Secret
+	cfg.Server.ARPInterfaceName = raw.Server.ARPInterfaceName
+
+	if raw.Server.Port == nil {
+		cfg.Server.Port = defaultServerPort
+	} else {
+		cfg.Server.Port = *raw.Server.Port
+	}
+
+	if raw.Server.Host == nil {
+		cfg.Server.Host = defaultServerHost
+	} else {
+		cfg.Server.Host = net.IP(raw.Server.Host)
+	}
+
+	if raw.Server.Broadcast == nil {
+		cfg.Server.Broadcast = defaultServerBroadcast
+	} else {
+		cfg.Server.Broadcast = net.IP(raw.Server.Broadcast)
+	}
+
+	tlsConfig, err := buildTLSConfig(raw.Server.TLSConfig)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Server.TLSConfig = tlsConfig
+
+	for key, value := range raw.Machines {
+		cfg.Machines[key] = &Machine{
+			Address: net.IP(value.Address),
+		}
+
+		machine := cfg.Machines[key]
+
+		machine.MAC = net.HardwareAddr(value.MAC)
+
+		sshConfig, err := buildSSHConfig(value.SSHConfig, key)
+		if err != nil {
+			return nil, err
+		}
+		machine.SSHConfig = sshConfig
+
+		if machine.MAC != nil {
+			machine.Capabilities.Wake = true
+		}
+
+		if machine.MAC != nil && cfg.Server.ARPInterfaceName != nil {
+			machine.Capabilities.Status = true
+		}
+
+		if machine.SSHConfig != nil {
+			machine.Capabilities.Shutdown = true
+		}
+
+		if !machine.Capabilities.Wake && !machine.Capabilities.Status && !machine.Capabilities.Shutdown {
+			return nil, NoCapabilitiesErr{key}
 		}
 	}
+
+	return &cfg, nil
 }
 
 func LoadGateway(path string) (*GatewayConfig, error) {
@@ -104,55 +240,20 @@ func LoadGateway(path string) (*GatewayConfig, error) {
 		return nil, &Error{err}
 	}
 
-	cfg := GatewayConfig{
-		Server: defaultServerConfig,
-	}
-
-	err = yaml.Unmarshal(data, &cfg)
+	raw, err := decodeGateway(data)
 	if err != nil {
 		return nil, &Error{err}
 	}
 
-	setDefaultMachineValues(cfg.Machines)
-	err = validateRequiredValues(&cfg)
+	err = validateGateway(raw)
 	if err != nil {
 		return nil, &Error{err}
 	}
 
-	err = validateTLSConfig(cfg.Server.TLSConfig)
+	cfg, err := buildGateway(raw)
 	if err != nil {
-		return nil, &Error{err}
+		return nil, err
 	}
 
-	normalizeConfig(&cfg)
-
-	return &cfg, nil
-}
-
-func validateClientConfig(cfg ClientConfig) error {
-	if cfg.Gateway == nil {
-		return ErrGatewayNotConfigured
-	}
-	return nil
-}
-
-func LoadClient(path string) (*ClientConfig, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, &Error{err}
-	}
-
-	cfg := ClientConfig{}
-
-	err = yaml.Unmarshal(data, &cfg)
-	if err != nil {
-		return nil, &Error{&ParseError{err}}
-	}
-
-	err = validateClientConfig(cfg)
-	if err != nil {
-		return nil, &Error{err}
-	}
-
-	return &cfg, nil
+	return cfg, nil
 }

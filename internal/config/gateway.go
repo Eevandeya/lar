@@ -1,28 +1,41 @@
 package config
 
+import "net"
+
 type GatewayConfig struct {
-	Machines map[string]*Machine `yaml:"machines"`
-	Server   Server              `yaml:"server"`
+	Machines map[string]*Machine
+	Server   Server
 }
 
-type Machine struct {
-	User             string  `yaml:"user"`
-	Address          IP      `yaml:"address"`
-	IdentityFilePath string  `yaml:"identity-file"`
-	MAC              MACAddr `yaml:"mac"`
-	SSHPort          uint16  `yaml:"ssh-port"`
-}
-
-type Server struct {
-	Host             IP         `yaml:"host"`
-	Port             uint16     `yaml:"port"`
-	Broadcast        IP         `yaml:"broadcast"`
-	Secret           string     `yaml:"secret"`
-	ARPInterfaceName string     `yaml:"arp-interface"`
-	TLSConfig        *TLSConfig `yaml:"tls"`
+type SSHConfig struct {
+	User             string
+	IdentityFilePath string
+	Port             uint16
 }
 
 type TLSConfig struct {
-	CertificateFilePath string `yaml:"cert-file"`
-	KeyFilePath         string `yaml:"key-file"`
+	CertificateFilePath string
+	KeyFilePath         string
+}
+
+type MachineCapabilities struct {
+	Wake     bool
+	Status   bool
+	Shutdown bool
+}
+
+type Machine struct {
+	Address      net.IP
+	MAC          net.HardwareAddr
+	SSHConfig    *SSHConfig
+	Capabilities MachineCapabilities
+}
+
+type Server struct {
+	Host             net.IP
+	Port             uint16
+	Broadcast        net.IP
+	Secret           string
+	ARPInterfaceName *string
+	TLSConfig        *TLSConfig
 }
