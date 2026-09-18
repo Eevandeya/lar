@@ -48,23 +48,23 @@ func handleClientError(output io.Writer, err *client.Error) {
 	// stream ID 1; INTERNAL_ERROR; received from peer
 	case errors.As(err, &apiErr):
 		switch apiErr.Code {
-		case api.ErrUnauthorized:
+		case api.Unauthorized:
 			printError(output, "authentication failed")
-		case api.ErrMissingMachineName:
+		case api.MissingMachineName:
 			printError(output, "gateway did not receive machine name")
-		case api.ErrInvalidMachineName:
+		case api.InvalidMachineName:
 			if machineErr, ok := errors.AsType[client.MachineError](err); ok {
 				printError(output, fmt.Sprintf("machine '%s' not found", machineErr.MachineName))
 			} else {
 				printError(output, "machine not found")
 			}
-		case api.ErrInterfaceUnavailable:
+		case api.InterfaceUnavailable:
 			printError(output, "network interface on gateway is unavailable")
-		case api.ErrARPProbingFailed:
+		case api.ARPProbingFailed:
 			printError(output, "gateway failed to check machine status")
-		case api.ErrWOLFailed:
+		case api.WOLFailed:
 			printError(output, "gateway failed to send magic packet")
-		case api.ErrSSHFailed:
+		case api.SSHFailed:
 			printError(output, "gateway failed to shutdown machine via ssh")
 		default:
 			printError(output, apiErr.Message)

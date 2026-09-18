@@ -25,6 +25,7 @@ type MachineCapabilities struct {
 }
 
 type Machine struct {
+	Name         string
 	Address      net.IP
 	MAC          net.HardwareAddr
 	SSHConfig    *SSHConfig

@@ -77,7 +77,7 @@ func TestAuthMiddleware(t *testing.T) {
 				err = json.NewDecoder(rec.Body).Decode(&errResp)
 				require.NoError(t, err)
 
-				require.Equal(t, api.ErrUnauthorized, errResp.Error.Code)
+				require.Equal(t, api.Unauthorized, errResp.Error.Code)
 				require.Equal(t, "invalid credentials", errResp.Error.Message)
 				require.False(t, calledNext)
 			} else {

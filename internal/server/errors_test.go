@@ -14,7 +14,7 @@ func TestWriteError(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		errorMessage := "invalid machine name"
 		rec := httptest.NewRecorder()
-		err := writeError(rec, http.StatusBadRequest, api.ErrInvalidMachineName, errorMessage)
+		err := writeError(rec, http.StatusBadRequest, api.InvalidMachineName, errorMessage)
 		require.NoError(t, err)
 
 		require.Equal(t, api.ApplicationJSON, rec.Header().Get("Content-Type"))
@@ -24,7 +24,7 @@ func TestWriteError(t *testing.T) {
 		err = json.NewDecoder(rec.Body).Decode(&errorResp)
 		require.NoError(t, err)
 
-		require.Equal(t, api.ErrInvalidMachineName, errorResp.Error.Code)
+		require.Equal(t, api.InvalidMachineName, errorResp.Error.Code)
 		require.Equal(t, errorMessage, errorResp.Error.Message)
 	})
 }
@@ -41,7 +41,7 @@ func TestWriteAuthError(t *testing.T) {
 		err := json.NewDecoder(rec.Body).Decode(&errorResp)
 		require.NoError(t, err)
 
-		require.Equal(t, api.ErrUnauthorized, errorResp.Error.Code)
+		require.Equal(t, api.Unauthorized, errorResp.Error.Code)
 		require.Equal(t, "invalid credentials", errorResp.Error.Message)
 	})
 }

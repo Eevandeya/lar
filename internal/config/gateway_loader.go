@@ -135,20 +135,20 @@ func validateGateway(raw *GatewayConfigRaw) error {
 	return nil
 }
 
-func buildTLSConfig(raw *TLSConfigRaw) (*TLSConfig, error) {
+func buildTLSConfig(raw *TLSConfigRaw) *TLSConfig {
 	if raw == nil {
-		return nil, nil
+		return nil
 	}
 
 	return &TLSConfig{
 		CertificateFilePath: *raw.CertificateFilePath,
 		KeyFilePath:         *raw.KeyFilePath,
-	}, nil
+	}
 }
 
-func buildSSHConfig(raw *SSHConfigRaw, machine string) (*SSHConfig, error) {
+func buildSSHConfig(raw *SSHConfigRaw) *SSHConfig {
 	if raw == nil {
-		return nil, nil
+		return nil
 	}
 
 	var sshPort uint16
@@ -163,7 +163,7 @@ func buildSSHConfig(raw *SSHConfigRaw, machine string) (*SSHConfig, error) {
 		User:             *raw.User,
 		Port:             sshPort,
 		IdentityFilePath: *raw.IdentityFilePath,
-	}, nil
+	}
 }
 
 // Call only after validateGateway(raw)
@@ -193,14 +193,11 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 		cfg.Server.Broadcast = net.IP(raw.Server.Broadcast)
 	}
 
-	tlsConfig, err := buildTLSConfig(raw.Server.TLSConfig)
-	if err != nil {
-		return nil, err
-	}
-	cfg.Server.TLSConfig = tlsConfig
+	cfg.Server.TLSConfig = buildTLSConfig(raw.Server.TLSConfig)
 
 	for key, value := range raw.Machines {
 		cfg.Machines[key] = &Machine{
+			Name:    key,
 			Address: net.IP(value.Address),
 		}
 
@@ -208,11 +205,7 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 
 		machine.MAC = net.HardwareAddr(value.MAC)
 
-		sshConfig, err := buildSSHConfig(value.SSHConfig, key)
-		if err != nil {
-			return nil, err
-		}
-		machine.SSHConfig = sshConfig
+		machine.SSHConfig = buildSSHConfig(value.SSHConfig)
 
 		if machine.MAC != nil {
 			machine.Capabilities.Wake = true
@@ -225,10 +218,18 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 		if machine.SSHConfig != nil {
 			machine.Capabilities.Shutdown = true
 		}
+	}
 
-		if !machine.Capabilities.Wake && !machine.Capabilities.Status && !machine.Capabilities.Shutdown {
-			return nil, NoCapabilitiesErr{key}
+	var machinesWithNoCapabilities []string
+
+	for key, value := range cfg.Machines {
+		if !value.Capabilities.Shutdown || !value.Capabilities.Wake || !value.Capabilities.Status {
+			machinesWithNoCapabilities = append(machinesWithNoCapabilities, key)
 		}
+	}
+
+	if len(machinesWithNoCapabilities) > 0 {
+		return nil, NoCapabilitiesErr{Machines: machinesWithNoCapabilities}
 	}
 
 	return &cfg, nil
@@ -252,7 +253,7 @@ func LoadGateway(path string) (*GatewayConfig, error) {
 
 	cfg, err := buildGateway(raw)
 	if err != nil {
-		return nil, err
+		return nil, &Error{err}
 	}
 
 	return cfg, nil

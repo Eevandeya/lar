@@ -98,7 +98,7 @@ func TestServerGetMachineOrWriteError(t *testing.T) {
 			name:  "No machine name",
 			query: url.Values{},
 			wantResponseErr: &api.Error{
-				Code:    api.ErrMissingMachineName,
+				Code:    api.MissingMachineName,
 				Message: "missing machine name query param",
 			},
 			wantStatusCode: http.StatusBadRequest,
@@ -112,7 +112,7 @@ func TestServerGetMachineOrWriteError(t *testing.T) {
 				},
 			},
 			wantResponseErr: &api.Error{
-				Code:    api.ErrInvalidMachineName,
+				Code:    api.InvalidMachineName,
 				Message: "invalid machine name",
 			},
 			wantStatusCode: http.StatusBadRequest,
@@ -158,7 +158,7 @@ func TestServerStatusHandler(t *testing.T) {
 			wantStatusCode: http.StatusBadRequest,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInvalidMachineName,
+					Code:    api.InvalidMachineName,
 					Message: "invalid machine name",
 				},
 			},
@@ -173,7 +173,7 @@ func TestServerStatusHandler(t *testing.T) {
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInterfaceUnavailable,
+					Code:    api.InterfaceUnavailable,
 					Message: "configured interface is unavailable",
 				},
 			},
@@ -193,7 +193,7 @@ func TestServerStatusHandler(t *testing.T) {
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrARPProbingFailed,
+					Code:    api.ARPProbingFailed,
 					Message: "arp probing has failed",
 				},
 			},
@@ -257,7 +257,7 @@ func TestServerWakeHandler(t *testing.T) {
 			wantStatusCode: http.StatusBadRequest,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInvalidMachineName,
+					Code:    api.InvalidMachineName,
 					Message: "invalid machine name",
 				},
 			},
@@ -271,7 +271,7 @@ func TestServerWakeHandler(t *testing.T) {
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrWOLFailed,
+					Code:    api.WOLFailed,
 					Message: "wake-on-lan failed",
 				},
 			},
@@ -323,7 +323,7 @@ func TestServerShutdownHandler(t *testing.T) {
 			wantStatusCode: http.StatusBadRequest,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInvalidMachineName,
+					Code:    api.InvalidMachineName,
 					Message: "invalid machine name",
 				},
 			},
@@ -337,7 +337,7 @@ func TestServerShutdownHandler(t *testing.T) {
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrSSHFailed,
+					Code:    api.SSHFailed,
 					Message: "ssh to machine failed",
 				},
 			},

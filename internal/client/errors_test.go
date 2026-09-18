@@ -12,7 +12,7 @@ func TestAPIErrorError(t *testing.T) {
 	message := "invalid machine name"
 	err := APIError{
 		StatusCode: http.StatusBadRequest,
-		Code:       api.ErrInvalidMachineName,
+		Code:       api.InvalidMachineName,
 		Message:    message,
 	}
 
@@ -25,7 +25,7 @@ func TestMachineErrorError(t *testing.T) {
 		MachineName: "pc1",
 		Err: APIError{
 			StatusCode: http.StatusBadGateway,
-			Code:       api.ErrInvalidMachineName,
+			Code:       api.InvalidMachineName,
 			Message:    message,
 		}}
 	require.Equal(t, message, err.Error())
@@ -34,7 +34,7 @@ func TestMachineErrorError(t *testing.T) {
 func TestMachineErrorUnwrap(t *testing.T) {
 	innerErr := APIError{
 		StatusCode: http.StatusBadGateway,
-		Code:       api.ErrInvalidMachineName,
+		Code:       api.InvalidMachineName,
 		Message:    "invalid machine name",
 	}
 

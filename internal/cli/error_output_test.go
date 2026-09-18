@@ -61,46 +61,46 @@ func TestHandleClientError(t *testing.T) {
 		{
 			name: "Unauthorized",
 			err: client.APIError{
-				Code: api.ErrUnauthorized,
+				Code: api.Unauthorized,
 			},
 			wantOutput: fmt.Sprintf("%s authentication failed\n", errorPrefix),
 		},
 		{
 			name:       "Missing machine name",
-			err:        client.APIError{Code: api.ErrMissingMachineName},
+			err:        client.APIError{Code: api.MissingMachineName},
 			wantOutput: fmt.Sprintf("%s gateway did not receive machine name\n", errorPrefix),
 		},
 		{
 			name: "Invalid machine name",
 			err: client.MachineError{
 				MachineName: "pc1",
-				Err:         client.APIError{Code: api.ErrInvalidMachineName},
+				Err:         client.APIError{Code: api.InvalidMachineName},
 			},
 			wantOutput: fmt.Sprintf("%s machine 'pc1' not found\n", errorPrefix),
 		},
 		{
 			name:       "Invalid machine name without machine details",
-			err:        client.APIError{Code: api.ErrInvalidMachineName},
+			err:        client.APIError{Code: api.InvalidMachineName},
 			wantOutput: fmt.Sprintf("%s machine not found\n", errorPrefix),
 		},
 		{
 			name:       "Interface unavailable",
-			err:        client.APIError{Code: api.ErrInterfaceUnavailable},
+			err:        client.APIError{Code: api.InterfaceUnavailable},
 			wantOutput: fmt.Sprintf("%s network interface on gateway is unavailable\n", errorPrefix),
 		},
 		{
 			name:       "ARP probing failed",
-			err:        client.APIError{Code: api.ErrARPProbingFailed},
+			err:        client.APIError{Code: api.ARPProbingFailed},
 			wantOutput: fmt.Sprintf("%s gateway failed to check machine status\n", errorPrefix),
 		},
 		{
 			name:       "WOL failed",
-			err:        client.APIError{Code: api.ErrWOLFailed},
+			err:        client.APIError{Code: api.WOLFailed},
 			wantOutput: fmt.Sprintf("%s gateway failed to send magic packet\n", errorPrefix),
 		},
 		{
 			name:       "SSH failed",
-			err:        client.APIError{Code: api.ErrSSHFailed},
+			err:        client.APIError{Code: api.SSHFailed},
 			wantOutput: fmt.Sprintf("%s gateway failed to shutdown machine via ssh\n", errorPrefix),
 		},
 		{
@@ -212,7 +212,7 @@ func TestHandleError(t *testing.T) {
 		{
 			name: "Client error",
 			err: &client.Error{
-				Err: client.APIError{Code: api.ErrUnauthorized},
+				Err: client.APIError{Code: api.Unauthorized},
 			},
 			wantIntOutput: 1,
 			wantOutput:    fmt.Sprintf("%s authentication failed\n", errorPrefix),

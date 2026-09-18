@@ -28,7 +28,7 @@ func getInvalidMachineServer(t *testing.T, expectedMethod, expectedTarget string
 		MachineName: "pc1",
 		Err: APIError{
 			StatusCode: http.StatusBadRequest,
-			Code:       api.ErrInvalidMachineName,
+			Code:       api.InvalidMachineName,
 			Message:    "invalid machine name",
 		},
 	}
@@ -40,7 +40,7 @@ func getInvalidMachineServer(t *testing.T, expectedMethod, expectedTarget string
 		w.WriteHeader(http.StatusBadRequest)
 		err := json.NewEncoder(w).Encode(api.ErrorResponse{
 			Error: &api.Error{
-				Code:    api.ErrInvalidMachineName,
+				Code:    api.InvalidMachineName,
 				Message: "invalid machine name",
 			},
 		})

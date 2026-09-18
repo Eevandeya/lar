@@ -48,7 +48,7 @@ func Test(t *testing.T) {
 	}
 
 	listener, err := net.Listen("tcp",
-		net.JoinHostPort(net.IP(gatewayConfig.Server.Host).String(),
+		net.JoinHostPort(gatewayConfig.Server.Host.String(),
 			strconv.FormatUint(uint64(gatewayConfig.Server.Port), 10)))
 	require.NoError(t, err)
 

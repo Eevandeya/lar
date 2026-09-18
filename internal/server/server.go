@@ -55,7 +55,7 @@ func NewServer(cfg *config.GatewayConfig, deps Dependencies) *Server {
 
 	httpServer := &http.Server{
 		Addr: net.JoinHostPort(
-			net.IP(s.cfg.Server.Host).String(),
+			s.cfg.Server.Host.String(),
 			strconv.FormatUint(uint64(s.cfg.Server.Port), 10)),
 		Handler:        handler,
 		ReadTimeout:    readTimeout,
