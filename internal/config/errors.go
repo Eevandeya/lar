@@ -1,9 +1,11 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"strings"
 )
+
+var ErrNilConfig = errors.New("config is nil")
 
 type Error struct {
 	Err error
@@ -22,7 +24,7 @@ type NoCapabilitiesErr struct {
 }
 
 func (e NoCapabilitiesErr) Error() string {
-	return fmt.Sprintf("following machines have no capabilities: " + strings.Join(e.Machines, ", "))
+	return "following machines have no capabilities: " + strings.Join(e.Machines, ", ")
 }
 
 type ParseError struct {
@@ -60,6 +62,10 @@ func (e *ConfigError) AddIfNotEmpty(child NestedFieldError) {
 
 func (e *ConfigError) AddFieldErr(fieldName string) {
 	e.Errors = append(e.Errors, FieldError{Field: fieldName})
+}
+
+func (e *ConfigError) IsEmpty() bool {
+	return len(e.Errors) == 0
 }
 
 func (e ConfigError) Error() string {

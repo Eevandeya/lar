@@ -8,7 +8,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var ErrNilConfig = errors.New("config is nil")
 var ErrNoMachines = errors.New("no machines in config")
 
 var defaultServerPort = uint16(8080)
@@ -21,7 +20,7 @@ func decodeGateway(data []byte) (*GatewayConfigRaw, error) {
 
 	err := yaml.Unmarshal(data, &cfg)
 	if err != nil {
-		return nil, err
+		return nil, &ParseError{err}
 	}
 
 	return &cfg, nil
@@ -128,7 +127,7 @@ func validateGateway(raw *GatewayConfigRaw) error {
 
 	configErr.AddIfNotEmpty(machinesFieldErr)
 
-	if len(configErr.Errors) > 0 {
+	if !configErr.IsEmpty() {
 		return configErr
 	}
 
@@ -223,7 +222,7 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 	var machinesWithNoCapabilities []string
 
 	for key, value := range cfg.Machines {
-		if !value.Capabilities.Shutdown || !value.Capabilities.Wake || !value.Capabilities.Status {
+		if !value.Capabilities.Shutdown && !value.Capabilities.Wake && !value.Capabilities.Status {
 			machinesWithNoCapabilities = append(machinesWithNoCapabilities, key)
 		}
 	}

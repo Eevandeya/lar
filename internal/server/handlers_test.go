@@ -18,14 +18,9 @@ import (
 var testMachineName = "pc1"
 var testInterfaceName = "eth0"
 
-func getTestConfigMac() config.MACAddr {
-	mac, _ := net.ParseMAC("00:1A:2B:3C:4D:5E")
-	return config.MACAddr(mac)
-}
-
-var testMACAddr = getTestConfigMac()
-var testIPAddr = config.IP(net.ParseIP("192.168.1.67"))
-var testBroadcastIP = config.IP(net.ParseIP("255.255.255.255"))
+var testMACAddr, _ = net.ParseMAC("00:1A:2B:3C:4D:5E")
+var testIPAddr = net.ParseIP("192.168.1.67")
+var testBroadcastIP = net.ParseIP("255.255.255.255")
 
 func requireAPIError(t *testing.T, expected *api.Error, actualJSON io.Reader) {
 	t.Helper()
@@ -51,8 +46,7 @@ func getServerWithMachine(machineName string, deps Dependencies) *Server {
 	return &Server{
 		cfg: &config.GatewayConfig{
 			Server: config.Server{
-				Broadcast:        testBroadcastIP,
-				ARPInterfaceName: testInterfaceName,
+				Broadcast: testBroadcastIP,
 			},
 			Machines: map[string]*config.Machine{
 				machineName: {

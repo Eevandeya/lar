@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net"
 	"os"
-	"strings"
 
 	"github.com/eevandeya/lar/internal/config"
 	"github.com/eevandeya/lar/internal/server"
@@ -51,24 +50,19 @@ func main() {
 		errorPrefix := fmt.Sprintf("%sError:%s", red, reset)
 
 		var addrErr *net.AddrError
-		var missingValuesErr config.MissingConfigValuesErr
-		var incompleteTLSErr config.IncompleteTLSConfigErr
 		var typeErr *yaml.TypeError
+
+		var configErr *config.ConfigError
 
 		switch {
 		case errors.As(err, &addrErr):
 			_, _ = fmt.Fprintf(os.Stderr, "%s invalid config: invalid mac address: %s\n",
 				errorPrefix, addrErr.Addr)
 
-		case errors.As(err, &missingValuesErr):
-			_, _ = fmt.Fprintf(os.Stderr, "%s invalid config: missing required values: %s \n",
-				errorPrefix, strings.Join(missingValuesErr, ", "))
-
-		case errors.As(err, &incompleteTLSErr):
-			_, _ = fmt.Fprintf(os.Stderr, "%s %s\n", errorPrefix, incompleteTLSErr.Error())
-
 		case errors.As(err, &typeErr):
 			_, _ = fmt.Fprintf(os.Stderr, "%s invalid config: %s\n", errorPrefix, typeErr.Error())
+
+		case errors.As(err, &configErr):
 
 		case errors.Is(err, config.ErrUnsupportedIPVersion) || errors.Is(err, config.ErrInvalidIPAddress):
 			// TODO: too little error message context here

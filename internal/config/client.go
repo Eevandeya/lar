@@ -1,10 +1,10 @@
 package config
 
 type ClientConfig struct {
-	Gateway *Gateway `yaml:"gateway"`
+	Gateway Gateway
 }
 
 type Gateway struct {
-	Address string `yaml:"address"`
-	Secret  string `yaml:"secret"`
+	Address string
+	Secret  string
 }
