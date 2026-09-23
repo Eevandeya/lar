@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"log/slog"
 	"net"
@@ -20,14 +19,10 @@ const (
 )
 
 func main() {
-	showVersion := flag.Bool("version", false, "version for lar-gateway")
-	useHTTP := flag.Bool("insecure", false, "allow the server to run without TLS using unencrypted HTTP.")
-	configPath := flag.String("config", "/etc/lar-gateway/config.yml", "path to config file")
-	debug := flag.Bool("debug", false, "enable debug output")
-	flag.Parse()
+	opts := parseFlags()
 
 	var logLevel slog.Level
-	if *debug {
+	if opts.Debug {
 		logLevel = slog.LevelDebug
 	} else {
 		logLevel = slog.LevelInfo
@@ -37,15 +32,14 @@ func main() {
 	}))
 	slog.SetDefault(logger)
 
-	if *showVersion {
-		slog.Debug("--version flag detected, showing version", "version", version.Version)
+	if opts.ShowVersion {
 		fmt.Printf("lar-gateway version %s\n", version.Version)
 		return
 	}
 
 	var err error
-	slog.Info("loading gateway config", "path", *configPath)
-	cfg, err := config.LoadGateway(*configPath)
+	slog.Info("loading gateway config", "path", opts.ConfigPath)
+	cfg, err := config.LoadGateway(opts.ConfigPath)
 	if err != nil {
 		errorPrefix := fmt.Sprintf("%sError:%s", red, reset)
 
@@ -75,7 +69,7 @@ func main() {
 		return
 	}
 
-	if !*useHTTP && cfg.Server.TLSConfig == nil {
+	if !opts.UseHTTP && cfg.Server.TLSConfig == nil {
 		fmt.Print(
 			"TLS configuration is not set and --insecure is not enabled.\n\n" +
 				"The server requires TLS configuration to run securely over HTTPS.\n" +
@@ -86,8 +80,9 @@ func main() {
 	}
 
 	s := server.NewServerWithDependencies(cfg)
+
 	slog.Info("starting server", "port", cfg.Server.Port)
-	if err = s.ListenAndServe(*useHTTP); err != nil {
+	if err = s.ListenAndServe(opts.UseHTTP); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
