@@ -109,7 +109,7 @@ func (s *Server) shutdownHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !machine.Capabilities.Wake {
+	if !machine.Capabilities.Shutdown {
 		writeError(w, http.StatusConflict,
 			api.ShutdownNotConfigured,
 			fmt.Sprintf("shutdown capability is not configured for machine '%s'", machine.Name))
