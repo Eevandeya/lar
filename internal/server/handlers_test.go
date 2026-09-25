@@ -307,7 +307,7 @@ func TestServerShutdownHandler(t *testing.T) {
 	tests := []struct {
 		name            string
 		machineName     string
-		shutdownFunc    func(user, keyPath string, machineIP net.IP, sshPort uint16) error
+		shutdownFunc    func(ShutdownConfig) error
 		wantStatusCode  int
 		wantErrResponse *api.ErrorResponse
 	}{
@@ -325,7 +325,7 @@ func TestServerShutdownHandler(t *testing.T) {
 		{
 			name:        "SSH shutdown fail",
 			machineName: testMachineName,
-			shutdownFunc: func(user, keyPath string, machineIP net.IP, sshPort uint16) error {
+			shutdownFunc: func(ShutdownConfig) error {
 				return errors.New("foobar")
 			},
 			wantStatusCode: http.StatusInternalServerError,
@@ -339,7 +339,7 @@ func TestServerShutdownHandler(t *testing.T) {
 		{
 			name:        "Success",
 			machineName: testMachineName,
-			shutdownFunc: func(user, keyPath string, machineIP net.IP, sshPort uint16) error {
+			shutdownFunc: func(ShutdownConfig) error {
 				return nil
 			},
 			wantStatusCode: http.StatusOK,

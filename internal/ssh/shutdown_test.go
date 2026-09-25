@@ -73,7 +73,12 @@ func TestShutdown(t *testing.T) {
 		tmpDir := t.TempDir()
 		path := filepath.Join(tmpDir, "ghost")
 
-		err := shutdown(testUser, path, testIP, testPort, nil)
+		err := shutdown(Config{
+			User:    testUser,
+			KeyPath: path,
+			IP:      testIP,
+			Port:    testPort,
+		}, nil)
 		require.ErrorIs(t, err, fs.ErrNotExist)
 	})
 
@@ -87,7 +92,12 @@ func TestShutdown(t *testing.T) {
 			return nil, errors.New("foo")
 		})
 
-		err := shutdown(testUser, keyPath, testIP, testPort, provider)
+		err := shutdown(Config{
+			User:    testUser,
+			KeyPath: keyPath,
+			IP:      testIP,
+			Port:    testPort,
+		}, provider)
 		require.EqualError(t, err, "foo")
 	})
 
@@ -107,7 +117,12 @@ func TestShutdown(t *testing.T) {
 			return client, nil
 		})
 
-		err := shutdown(testUser, keyPath, testIP, testPort, provider)
+		err := shutdown(Config{
+			User:    testUser,
+			KeyPath: keyPath,
+			IP:      testIP,
+			Port:    testPort,
+		}, provider)
 		require.EqualError(t, err, "foo")
 		require.True(t, client.closed)
 	})
@@ -117,7 +132,7 @@ func TestShutdown(t *testing.T) {
 		session := &fakeSession{
 			closeFn: closeFn,
 			runFn: func(s string) error {
-				require.Equal(t, poweroffCmd, s)
+				require.Equal(t, "REFACTOR!!!!!!!!!!!!!!!!!!!!", s)
 				return errors.New("foo")
 			},
 		}
@@ -135,7 +150,12 @@ func TestShutdown(t *testing.T) {
 			return client, nil
 		})
 
-		err := shutdown(testUser, keyPath, testIP, testPort, provider)
+		err := shutdown(Config{
+			User:    testUser,
+			KeyPath: keyPath,
+			IP:      testIP,
+			Port:    testPort,
+		}, provider)
 		require.EqualError(t, err, "foo")
 		require.True(t, client.closed)
 		require.True(t, session.closed)
@@ -146,7 +166,7 @@ func TestShutdown(t *testing.T) {
 		session := &fakeSession{
 			closeFn: closeFn,
 			runFn: func(s string) error {
-				require.Equal(t, poweroffCmd, s)
+				require.Equal(t, "REFACTOR!!!!!!!!!!!!!!!!!!!", s)
 				return nil
 			},
 		}
@@ -164,7 +184,12 @@ func TestShutdown(t *testing.T) {
 			return client, nil
 		})
 
-		err := shutdown(testUser, keyPath, testIP, testPort, provider)
+		err := shutdown(Config{
+			User:    testUser,
+			KeyPath: keyPath,
+			IP:      testIP,
+			Port:    testPort,
+		}, provider)
 		require.NoError(t, err)
 		require.True(t, client.closed)
 		require.True(t, session.closed)

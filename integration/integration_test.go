@@ -43,7 +43,7 @@ func Test(t *testing.T) {
 		ArpProbe: func(macAddr net.HardwareAddr, machineIP net.IP, ifi *net.Interface) (bool, error) {
 			return true, nil
 		},
-		Shutdown: func(user, keyPath string, machineIP net.IP, sshPort uint16) error {
+		Shutdown: func(cfg server.ShutdownConfig) error {
 			return nil
 		},
 	}

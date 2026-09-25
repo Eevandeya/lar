@@ -8,7 +8,7 @@ import (
 
 type Config struct {
 	IP      net.IP
-	SSHPort uint16
+	Port    uint16
 	KeyPath string
 	User    string
 	OS      config.OS

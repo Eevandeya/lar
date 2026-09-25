@@ -18,7 +18,7 @@ func shutdown(cfg Config, provider ClientProvider) error {
 		return err
 	}
 
-	addr := net.JoinHostPort(cfg.IP.String(), strconv.FormatUint(uint64(cfg.SSHPort), 10))
+	addr := net.JoinHostPort(cfg.IP.String(), strconv.FormatUint(uint64(cfg.Port), 10))
 	client, err := provider(addr, cfg.User, key)
 	if err != nil {
 		return err

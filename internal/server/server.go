@@ -51,7 +51,7 @@ func NewServerWithDependencies(cfg *config.GatewayConfig) *Server {
 		Shutdown: func(cfg ShutdownConfig) error {
 			return ssh.Shutdown(ssh.Config{
 				IP:      cfg.IP,
-				SSHPort: cfg.SSHPort,
+				Port:    cfg.SSHPort,
 				KeyPath: cfg.KeyPath,
 				User:    cfg.User,
 				OS:      cfg.OS,
