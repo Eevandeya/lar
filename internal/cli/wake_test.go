@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -52,7 +53,7 @@ func TestNewWakeCommand(t *testing.T) {
 				})
 			},
 			args:       []string{"foo"},
-			wantOutput: new(fmt.Sprintf("foo: %swake request sent%s\n", Blue, Reset)),
+			wantOutput: new(fmt.Sprintf("foo: %swake request sent%s\n", colors.Blue, colors.Reset)),
 		},
 	}
 

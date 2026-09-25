@@ -12,12 +12,13 @@ import (
 
 	"github.com/eevandeya/lar/internal/api"
 	"github.com/eevandeya/lar/internal/client"
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/eevandeya/lar/internal/config"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
 
-var errorPrefix = fmt.Sprintf("%sError:%s", Red, Reset)
+var errorPrefix = fmt.Sprintf("%sError:%s", colors.Red, colors.Reset)
 var cobraErrorPrefixes = []string{"unknown command ", "flag needs an argument"}
 
 func isTimeout(err error) bool {

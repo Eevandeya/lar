@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -52,7 +53,7 @@ func TestNewShutdownCommand(t *testing.T) {
 				})
 			},
 			args:       []string{"foo"},
-			wantOutput: new(fmt.Sprintf("foo: %sshutdown successful%s\n", Cyan, Reset)),
+			wantOutput: new(fmt.Sprintf("foo: %sshutdown successful%s\n", colors.Cyan, colors.Reset)),
 		},
 	}
 

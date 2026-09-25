@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -75,7 +76,7 @@ func TestNewStatusCommand(t *testing.T) {
 				})
 			},
 			args:       []string{"foo"},
-			wantOutput: new(fmt.Sprintf("foo: %sonline%s\n", Green, Reset)),
+			wantOutput: new(fmt.Sprintf("foo: %sonline%s\n", colors.Green, colors.Reset)),
 		},
 		{
 			name: "Success offline",
@@ -86,7 +87,7 @@ func TestNewStatusCommand(t *testing.T) {
 				})
 			},
 			args:       []string{"foo"},
-			wantOutput: new(fmt.Sprintf("foo: %soffline%s\n", Red, Reset)),
+			wantOutput: new(fmt.Sprintf("foo: %soffline%s\n", colors.Red, colors.Reset)),
 		},
 	}
 

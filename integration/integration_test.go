@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/eevandeya/lar/internal/cli"
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/eevandeya/lar/internal/config"
 	"github.com/eevandeya/lar/internal/server"
 	"github.com/stretchr/testify/require"
@@ -89,7 +90,7 @@ func Test(t *testing.T) {
 		err = rootCmd.Execute()
 		require.NoError(t, err)
 
-		expectedOutput := fmt.Sprintf("pc1: %swake request sent%s\n", cli.Blue, cli.Reset)
+		expectedOutput := fmt.Sprintf("pc1: %swake request sent%s\n", colors.Blue, colors.Reset)
 		require.Equal(t, []byte(expectedOutput), buf.Bytes())
 	})
 
@@ -101,7 +102,7 @@ func Test(t *testing.T) {
 		err = rootCmd.Execute()
 		require.NoError(t, err)
 
-		expectedOutput := fmt.Sprintf("pc1: %sonline%s\n", cli.Green, cli.Reset)
+		expectedOutput := fmt.Sprintf("pc1: %sonline%s\n", colors.Green, colors.Reset)
 		require.Equal(t, []byte(expectedOutput), buf.Bytes())
 	})
 
@@ -113,7 +114,7 @@ func Test(t *testing.T) {
 		err = rootCmd.Execute()
 		require.NoError(t, err)
 
-		expectedOutput := fmt.Sprintf("pc1: %sshutdown successful%s\n", cli.Cyan, cli.Reset)
+		expectedOutput := fmt.Sprintf("pc1: %sshutdown successful%s\n", colors.Cyan, colors.Reset)
 		require.Equal(t, []byte(expectedOutput), buf.Bytes())
 	})
 }
