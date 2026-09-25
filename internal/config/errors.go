@@ -50,6 +50,13 @@ const (
 	Incomplete
 )
 
+type FieldErrorType int
+
+const (
+	Missing FieldErrorType = iota
+	Invalid
+)
+
 type ConfigError struct {
 	Errors []error
 }
@@ -74,6 +81,7 @@ func (e ConfigError) Error() string {
 
 type FieldError struct {
 	Field string
+	Type  FieldErrorType
 }
 
 func (e FieldError) Error() string {

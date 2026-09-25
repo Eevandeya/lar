@@ -1,6 +1,10 @@
 package config
 
-import "net"
+import (
+	"fmt"
+	"net"
+	"strings"
+)
 
 type GatewayConfig struct {
 	Machines map[string]*Machine
@@ -11,6 +15,7 @@ type SSHConfig struct {
 	User             string
 	IdentityFilePath string
 	Port             uint16
+	OS               OS
 }
 
 type TLSConfig struct {
@@ -39,4 +44,25 @@ type Server struct {
 	Secret           string
 	ARPInterfaceName *string
 	TLSConfig        *TLSConfig
+}
+
+type OS string
+
+const (
+	OSLinux   OS = "linux"
+	OSMacOS   OS = "macos"
+	OSWindows OS = "windows"
+)
+
+func parseOS(value string) (OS, error) {
+	switch strings.ToLower(value) {
+	case "linux":
+		return OSLinux, nil
+	case "windows", "win":
+		return OSWindows, nil
+	case "macos", "mac":
+		return OSMacOS, nil
+	default:
+		return "", fmt.Errorf("unsupported OS: %q", value)
+	}
 }

@@ -69,6 +69,12 @@ func validateSSHConfig(ssh *SSHConfigRaw) error {
 		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "identity-file"})
 	}
 
+	if ssh.OS == nil {
+		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "os"})
+	} else if _, err := parseOS(*ssh.OS); err != nil {
+		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "os", Type: Invalid})
+	}
+
 	if len(sshFieldErr.Errors) > 0 {
 		return sshFieldErr
 	}
@@ -158,14 +164,17 @@ func buildSSHConfig(raw *SSHConfigRaw) *SSHConfig {
 		sshPort = *raw.Port
 	}
 
+	os, _ := parseOS(*raw.OS)
+
 	return &SSHConfig{
 		User:             *raw.User,
 		Port:             sshPort,
 		IdentityFilePath: *raw.IdentityFilePath,
+		OS:               os,
 	}
 }
 
-// Call only after validateGateway(raw)
+// Call ONLY after validateGateway(raw)
 func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 	cfg := GatewayConfig{
 		Machines: make(map[string]*Machine),

@@ -17,7 +17,7 @@ func handleError(err error) {
 	var addrErr *net.AddrError
 	var typeErr *yaml.TypeError
 
-	var configErr *config.ConfigError
+	var configErr config.ConfigError
 
 	switch {
 	case errors.As(err, &addrErr):
@@ -28,6 +28,7 @@ func handleError(err error) {
 		_, _ = fmt.Fprintf(os.Stderr, "%s invalid config: %s\n", errorPrefix, typeErr.Error())
 
 	case errors.As(err, &configErr):
+		_, _ = fmt.Fprintf(os.Stderr, "%s  %s\n", errorPrefix, config.FormatConfigError(configErr))
 
 	case errors.Is(err, config.ErrUnsupportedIPVersion) || errors.Is(err, config.ErrInvalidIPAddress):
 		// TODO: too little error message context here

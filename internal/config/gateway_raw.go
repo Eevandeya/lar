@@ -9,6 +9,7 @@ type SSHConfigRaw struct {
 	User             *string `yaml:"user"`
 	IdentityFilePath *string `yaml:"identity-file"`
 	Port             *uint16 `yaml:"ssh-port"`
+	OS               *string `yaml:"os"`
 }
 
 type MachineRaw struct {

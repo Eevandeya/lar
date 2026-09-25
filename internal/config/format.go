@@ -15,7 +15,15 @@ func formatNestedFieldError(err error, level int, builder *strings.Builder) {
 	case errors.As(err, &leaf):
 		builder.WriteString(strings.Repeat(intent, level))
 		builder.WriteString(leaf.Field)
-		builder.WriteString(": required field is missing\n")
+
+		switch leaf.Type {
+		case Missing:
+			builder.WriteString(": required field is missing\n")
+		case Invalid:
+			builder.WriteString(": invalid field value\n")
+		default:
+			panic("invalid FieldError type")
+		}
 
 	case errors.As(err, &node):
 		builder.WriteString(strings.Repeat(intent, level))
@@ -35,7 +43,7 @@ func formatNestedFieldError(err error, level int, builder *strings.Builder) {
 
 func FormatConfigError(err ConfigError) string {
 	if err.IsEmpty() {
-		return "Invalid config"
+		return "invalid config"
 	}
 
 	builder := strings.Builder{}

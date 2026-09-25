@@ -116,11 +116,12 @@ func (s *Server) shutdownHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.deps.Shutdown(
-		machine.SSHConfig.User,
-		machine.SSHConfig.IdentityFilePath,
-		machine.Address,
-		machine.SSHConfig.Port)
+	err = s.deps.Shutdown(ShutdownConfig{
+		IP:      machine.Address,
+		SSHPort: machine.SSHConfig.Port,
+		KeyPath: machine.SSHConfig.IdentityFilePath,
+		User:    machine.SSHConfig.User,
+		OS:      machine.SSHConfig.OS})
 
 	if err != nil {
 		slog.Debug("failed to shutdown machine", "err", err)
