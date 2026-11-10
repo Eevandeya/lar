@@ -2,10 +2,10 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 )
-
-var ErrNilConfig = errors.New("config is nil")
 
 type Error struct {
 	Err error
@@ -39,36 +39,106 @@ func (e *ParseError) Unwrap() error {
 	return e.Err
 }
 
-// ==========================================================
-// NEW CONFIG ERROR TREE
-// ==========================================================
-
-type NestedFieldErrorType int
-
-const (
-	Container NestedFieldErrorType = iota
-	Incomplete
-)
-
-type FieldErrorType int
-
-const (
-	Missing FieldErrorType = iota
-	Invalid
-)
-
+// ConfigError is the root of the config error tree.
+// It used to collect all errors found during config validation.
 type ConfigError struct {
-	Errors []error
+	Errors []FieldError
 }
 
-func (e *ConfigError) AddIfNotEmpty(child NestedFieldError) {
+func find(root *ConfigError, fieldPath []string) (bool, *FieldError) {
+	if root == nil || len(fieldPath) < 1 {
+		return false, nil
+	}
+
+	// Empty path segments are not allowed
+	if slices.Contains(fieldPath, "") {
+		return false, nil
+	}
+	pathIdx := 0
+
+	var prev *FieldError
+	var cur *FieldError
+
+	found := false
+	for i := range len(root.Errors) {
+		if root.Errors[i].Field == fieldPath[pathIdx] {
+			cur = &root.Errors[i]
+			found = true
+			break
+		}
+	}
+	if !found {
+		return false, nil
+	}
+
+outer:
+	for {
+		if pathIdx == len(fieldPath)-1 {
+			return true, prev
+		}
+
+		prev = cur
+		for idx := range len(cur.Errors) {
+			if cur.Errors[idx].Field == fieldPath[pathIdx+1] {
+				cur = &cur.Errors[idx]
+				pathIdx++
+				continue outer
+			}
+		}
+
+		return false, prev
+	}
+}
+
+func (e *ConfigError) Merge(other *ConfigError) {
+	if other == nil || e == nil {
+		return
+	}
+
+	for idx := range len(other.Errors) {
+		stack := []struct {
+			Node *FieldError
+			Path []string
+		}{{&other.Errors[idx], []string{other.Errors[idx].Field}}}
+
+		for len(stack) > 0 {
+			cur := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+
+			if ok, parent := find(e, cur.Path); !ok {
+				if parent == nil {
+					e.AddError(*cur.Node)
+					fmt.Println(cur.Path)
+				} else {
+					parent.AddError(*cur.Node)
+				}
+			} else if len(cur.Node.Errors) != 0 {
+				for i := len(cur.Node.Errors) - 1; i >= 0; i-- {
+					child := &cur.Node.Errors[i]
+					childPath := append(slices.Clone(cur.Path), child.Field)
+
+					stack = append(stack, struct {
+						Node *FieldError
+						Path []string
+					}{child, childPath})
+				}
+			}
+		}
+	}
+}
+
+func (e *ConfigError) AddIfNotEmpty(child FieldError) {
 	if len(child.Errors) > 0 {
 		e.Errors = append(e.Errors, child)
 	}
 }
 
-func (e *ConfigError) AddFieldErr(fieldName string) {
-	e.Errors = append(e.Errors, FieldError{Field: fieldName})
+func (e *ConfigError) Add(fieldName string, err error) {
+	e.Errors = append(e.Errors, FieldError{Field: fieldName, Err: err})
+}
+
+func (e *ConfigError) AddError(child FieldError) {
+	e.Errors = append(e.Errors, child)
 }
 
 func (e *ConfigError) IsEmpty() bool {
@@ -79,35 +149,39 @@ func (e ConfigError) Error() string {
 	return "invalid config"
 }
 
+var (
+	ErrMissing       = errors.New("missing requred value")
+	ErrInvalidValue  = errors.New("invalid value")
+	ErrInvalidFormat = errors.New("invalid format")
+	ErrEmptyValue    = errors.New("empty value")
+	ErrTooShort      = errors.New("value is too short")
+
+	ErrIncompleteSection = errors.New("section is incomplete")
+	ErrInvalidSection    = errors.New("section is invalid")
+)
+
+// FieldError represents an error in a config section.
+// It used to contain errors from individual fields or other nested sections.
 type FieldError struct {
-	Field string
-	Type  FieldErrorType
+	Field  string
+	Err    error
+	Errors []FieldError
 }
 
 func (e FieldError) Error() string {
-	return "missing config value: " + e.Field
+	return e.Field + ": " + e.Err.Error()
 }
 
-type NestedFieldError struct {
-	Field  string
-	Type   NestedFieldErrorType
-	Errors []error
-}
-
-func (e NestedFieldError) Error() string {
-	return "config is missing values"
-}
-
-func (e *NestedFieldError) Add(child error) {
-	e.Errors = append(e.Errors, child)
-}
-
-func (e *NestedFieldError) AddIfNotEmpty(child NestedFieldError) {
+func (e *FieldError) AddIfNotEmpty(child FieldError) {
 	if len(child.Errors) > 0 {
-		e.Add(child)
+		e.Errors = append(e.Errors, child)
 	}
 }
 
-func (e *NestedFieldError) AddFieldErr(fieldName string) {
-	e.Errors = append(e.Errors, FieldError{Field: fieldName})
+func (e *FieldError) Add(fieldName string, err error) {
+	e.Errors = append(e.Errors, FieldError{Field: fieldName, Err: err})
+}
+
+func (e *FieldError) AddError(child FieldError) {
+	e.Errors = append(e.Errors, child)
 }

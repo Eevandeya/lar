@@ -8,20 +8,20 @@ type GatewayConfigRaw struct {
 type SSHConfigRaw struct {
 	User             *string `yaml:"user"`
 	IdentityFilePath *string `yaml:"identity-file"`
-	Port             *uint16 `yaml:"ssh-port"`
+	Port             *int    `yaml:"port"`
 	OS               *string `yaml:"os"`
 }
 
 type MachineRaw struct {
-	Address   IP            `yaml:"address"`
-	MAC       MACAddr       `yaml:"mac"`
+	Address   *string       `yaml:"address"`
+	MAC       *string       `yaml:"mac"`
 	SSHConfig *SSHConfigRaw `yaml:"ssh"`
 }
 
 type ServerRaw struct {
-	Host             IP            `yaml:"host"`
-	Port             *uint16       `yaml:"port"`
-	Broadcast        IP            `yaml:"broadcast"`
+	Host             *string       `yaml:"host"`
+	Port             *int          `yaml:"port"`
+	Broadcast        *string       `yaml:"broadcast"`
 	Secret           *string       `yaml:"secret"`
 	ARPInterfaceName *string       `yaml:"arp-interface"`
 	TLSConfig        *TLSConfigRaw `yaml:"tls"`

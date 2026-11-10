@@ -1,14 +1,11 @@
 package config
 
 import (
-	"errors"
 	"net"
 	"os"
 
 	"gopkg.in/yaml.v3"
 )
-
-var ErrNoMachines = errors.New("no machines in config")
 
 var defaultServerPort = uint16(8080)
 var defaultServerHost = net.ParseIP("0.0.0.0")
@@ -24,120 +21,6 @@ func decodeGateway(data []byte) (*GatewayConfigRaw, error) {
 	}
 
 	return &cfg, nil
-}
-
-func validateTLSConfig(tls *TLSConfigRaw) error {
-	if tls == nil {
-		return nil
-	}
-
-	tlsFieldErr := NestedFieldError{
-		Field: "tls",
-		Type:  Incomplete,
-	}
-
-	if tls.KeyFilePath == nil {
-		tlsFieldErr.Errors = append(tlsFieldErr.Errors, FieldError{Field: "key-file"})
-	}
-
-	if tls.CertificateFilePath == nil {
-		tlsFieldErr.Errors = append(tlsFieldErr.Errors, FieldError{Field: "cert-file"})
-	}
-
-	if len(tlsFieldErr.Errors) > 0 {
-		return tlsFieldErr
-	}
-
-	return nil
-}
-
-func validateSSHConfig(ssh *SSHConfigRaw) error {
-	if ssh == nil {
-		return nil
-	}
-
-	sshFieldErr := NestedFieldError{
-		Field: "ssh",
-		Type:  Incomplete,
-	}
-
-	if ssh.User == nil {
-		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "user"})
-	}
-
-	if ssh.IdentityFilePath == nil {
-		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "identity-file"})
-	}
-
-	if ssh.OS == nil {
-		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "os"})
-	} else if _, err := parseOS(*ssh.OS); err != nil {
-		sshFieldErr.Errors = append(sshFieldErr.Errors, FieldError{Field: "os", Type: Invalid})
-	}
-
-	if len(sshFieldErr.Errors) > 0 {
-		return sshFieldErr
-	}
-
-	return nil
-}
-
-func validateGateway(raw *GatewayConfigRaw) error {
-	if raw == nil {
-		return ErrNilConfig
-	}
-
-	var configErr ConfigError
-
-	if raw.Server == nil {
-		configErr.AddFieldErr("server")
-	} else {
-		serverFieldErr := NestedFieldError{Field: "server", Type: Container}
-
-		if raw.Server.Secret == nil {
-			serverFieldErr.AddFieldErr("secret")
-		}
-
-		err := validateTLSConfig(raw.Server.TLSConfig)
-		if err != nil {
-			serverFieldErr.Add(err)
-		}
-
-		configErr.AddIfNotEmpty(serverFieldErr)
-	}
-
-	if len(raw.Machines) == 0 {
-		configErr.AddFieldErr("machines")
-	}
-
-	machinesFieldErr := NestedFieldError{Field: "machines", Type: Container}
-
-	for key, value := range raw.Machines {
-		machineFieldErr := NestedFieldError{Field: key, Type: Container}
-
-		if value == nil {
-			machineFieldErr.AddFieldErr(key)
-		} else {
-			if value.Address == nil {
-				machineFieldErr.AddFieldErr("address")
-			}
-
-			err := validateSSHConfig(value.SSHConfig)
-			if err != nil {
-				machineFieldErr.Add(err)
-			}
-		}
-
-		machinesFieldErr.AddIfNotEmpty(machineFieldErr)
-	}
-
-	configErr.AddIfNotEmpty(machinesFieldErr)
-
-	if !configErr.IsEmpty() {
-		return configErr
-	}
-
-	return nil
 }
 
 func buildTLSConfig(raw *TLSConfigRaw) *TLSConfig {
@@ -161,7 +44,7 @@ func buildSSHConfig(raw *SSHConfigRaw) *SSHConfig {
 	if raw.Port == nil {
 		sshPort = defaultSSHPort
 	} else {
-		sshPort = *raw.Port
+		sshPort = uint16(*raw.Port)
 	}
 
 	os, _ := parseOS(*raw.OS)
@@ -186,19 +69,19 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 	if raw.Server.Port == nil {
 		cfg.Server.Port = defaultServerPort
 	} else {
-		cfg.Server.Port = *raw.Server.Port
+		cfg.Server.Port = uint16(*raw.Server.Port)
 	}
 
 	if raw.Server.Host == nil {
 		cfg.Server.Host = defaultServerHost
 	} else {
-		cfg.Server.Host = net.IP(raw.Server.Host)
+		cfg.Server.Host = net.ParseIP(*raw.Server.Host)
 	}
 
 	if raw.Server.Broadcast == nil {
 		cfg.Server.Broadcast = defaultServerBroadcast
 	} else {
-		cfg.Server.Broadcast = net.IP(raw.Server.Broadcast)
+		cfg.Server.Broadcast = net.ParseIP(*raw.Server.Broadcast)
 	}
 
 	cfg.Server.TLSConfig = buildTLSConfig(raw.Server.TLSConfig)
@@ -206,12 +89,12 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 	for key, value := range raw.Machines {
 		cfg.Machines[key] = &Machine{
 			Name:    key,
-			Address: net.IP(value.Address),
+			Address: net.ParseIP(*value.Address),
 		}
 
 		machine := cfg.Machines[key]
 
-		machine.MAC = net.HardwareAddr(value.MAC)
+		machine.MAC, _ = net.ParseMAC(*value.MAC)
 
 		machine.SSHConfig = buildSSHConfig(value.SSHConfig)
 
