@@ -28,6 +28,7 @@ func buildTLSConfig(raw *TLSConfigRaw) *TLSConfig {
 		return nil
 	}
 
+	// CertificateFilePath and KeyFilePath are guaranteed to be non-nil by validation.
 	return &TLSConfig{
 		CertificateFilePath: *raw.CertificateFilePath,
 		KeyFilePath:         *raw.KeyFilePath,
@@ -86,15 +87,17 @@ func buildGateway(raw *GatewayConfigRaw) (*GatewayConfig, error) {
 
 	cfg.Server.TLSConfig = buildTLSConfig(raw.Server.TLSConfig)
 
-	for key, value := range raw.Machines {
-		cfg.Machines[key] = &Machine{
-			Name:    key,
+	for machineName, value := range raw.Machines {
+		cfg.Machines[machineName] = &Machine{
+			Name:    machineName,
 			Address: net.ParseIP(*value.Address),
 		}
 
-		machine := cfg.Machines[key]
+		machine := cfg.Machines[machineName]
 
-		machine.MAC, _ = net.ParseMAC(*value.MAC)
+		if value.MAC != nil {
+			machine.MAC, _ = net.ParseMAC(*value.MAC)
+		}
 
 		machine.SSHConfig = buildSSHConfig(value.SSHConfig)
 
