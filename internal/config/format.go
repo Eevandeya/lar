@@ -1,56 +1,49 @@
 package config
 
 import (
-	"errors"
 	"strings"
 )
 
-const intent = "  "
+const baseIntent = "  "
 
-func formatNestedFieldError(err error, level int, builder *strings.Builder) {
-	var node NestedFieldError
-	var leaf FieldError
-
-	switch {
-	case errors.As(err, &leaf):
-		builder.WriteString(strings.Repeat(intent, level))
-		builder.WriteString(leaf.Field)
-
-		switch leaf.Type {
-		case Missing:
-			builder.WriteString(": required field is missing\n")
-		case Invalid:
-			builder.WriteString(": invalid field value\n")
-		default:
-			panic("invalid FieldError type")
-		}
-
-	case errors.As(err, &node):
-		builder.WriteString(strings.Repeat(intent, level))
-		builder.WriteString(node.Field)
-		builder.WriteString(":")
-
-		if node.Type == Incomplete {
-			builder.WriteString(" incomplete config")
-		}
-		builder.WriteString("\n")
-
-		for _, e := range node.Errors {
-			formatNestedFieldError(e, level+1, builder)
-		}
+func FormatConfigError(err *ConfigError) string {
+	if err == nil {
+		return ""
 	}
-}
 
-func FormatConfigError(err ConfigError) string {
 	if err.IsEmpty() {
 		return "invalid config"
 	}
 
 	builder := strings.Builder{}
-	builder.WriteString("Invalid config:\n")
+	builder.WriteString("invalid config:\n")
 
-	for _, e := range err.Errors {
-		formatNestedFieldError(e, 1, &builder)
+	for idx := range len(err.Errors) {
+		stack := []struct {
+			Node   *FieldError
+			Indent int
+		}{{&err.Errors[idx], 1}}
+
+		for len(stack) > 0 {
+			cur := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+
+			builder.WriteString(strings.Repeat(baseIntent, cur.Indent))
+			builder.WriteString(cur.Node.Field)
+			builder.WriteString(":")
+			if cur.Node.Err != ErrInvalidSection && cur.Node.Err != nil {
+				builder.WriteString(" ")
+				builder.WriteString(cur.Node.Err.Error())
+			}
+			builder.WriteString("\n")
+
+			for i := len(cur.Node.Errors) - 1; i >= 0; i-- {
+				stack = append(stack, struct {
+					Node   *FieldError
+					Indent int
+				}{&cur.Node.Errors[i], cur.Indent + 1})
+			}
+		}
 	}
 
 	return builder.String()
