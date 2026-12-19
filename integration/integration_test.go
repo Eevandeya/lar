@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"testing"
 	"time"
 
@@ -48,9 +47,10 @@ func Test(t *testing.T) {
 		},
 	}
 
+	// port 0 is not allowed in gateway configuration
+	// though it used here for easier testing
 	listener, err := net.Listen("tcp",
-		net.JoinHostPort(gatewayConfig.Server.Host.String(),
-			strconv.FormatUint(uint64(gatewayConfig.Server.Port), 10)))
+		net.JoinHostPort(gatewayConfig.Server.Host.String(), "0"))
 	require.NoError(t, err)
 
 	srv := server.NewServer(gatewayConfig, deps)
@@ -77,7 +77,7 @@ func Test(t *testing.T) {
 	require.NoError(t, err)
 	defer file.Close()
 
-	rawClientConfig := fmt.Sprintf("gateway:\n  address: %s\n  secret: secret\n", address)
+	rawClientConfig := fmt.Sprintf("gateway:\n  address: %s\n  secret: %s\n", address, gatewayConfig.Server.Secret)
 
 	_, err = file.WriteString(rawClientConfig)
 	require.NoError(t, err)
