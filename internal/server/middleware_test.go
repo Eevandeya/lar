@@ -22,26 +22,26 @@ func TestAuthMiddleware(t *testing.T) {
 		wantStatus int
 	}{
 		{
-			name:       "No auth header",
+			name:       "no auth header",
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name:       "Empty auth header",
+			name:       "empty auth header",
 			authHeader: new(""),
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name:       "No bearer prefix",
+			name:       "no bearer prefix",
 			authHeader: new(secret),
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name:       "Wrong token",
+			name:       "wrong token",
 			authHeader: new("Bearer wrong_token"),
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name:       "Success",
+			name:       "success",
 			authHeader: new("Bearer " + secret),
 			wantStatus: http.StatusOK,
 		},
@@ -94,14 +94,14 @@ func TestLoggingMiddleware(t *testing.T) {
 		wantStatus    int
 	}{
 		{
-			name: "Explicit status",
+			name: "explicit status",
 			serverHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusBadRequest)
 			}),
 			wantStatus: http.StatusBadRequest,
 		},
 		{
-			name: "Implicit status",
+			name: "implicit status",
 			serverHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				t.Helper()
 				_, err := w.Write([]byte("foobar"))

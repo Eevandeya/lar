@@ -78,13 +78,13 @@ func requireMachineError(t *testing.T, err error, expectedErr *MachineError) {
 }
 
 func TestRequestMachine(t *testing.T) {
-	t.Run("Invalid request target", func(t *testing.T) {
+	t.Run("invalid request target", func(t *testing.T) {
 		c := New("https://example.com", "secret")
 		_, err := c.requestMachine(http.MethodGet, "invalid target", "pc1")
 		require.Error(t, err)
 	})
 
-	t.Run("Standard API error", func(t *testing.T) {
+	t.Run("standard API error", func(t *testing.T) {
 		server, expectedErr := getInvalidMachineServer(t, http.MethodGet, "/test")
 
 		client := getClientFromServer(server)
@@ -112,7 +112,7 @@ func TestRequestMachine(t *testing.T) {
 		require.ErrorAs(t, err, &syntaxErr)
 	})
 
-	t.Run("Unexpected API error", func(t *testing.T) {
+	t.Run("unexpected API error", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requireValidMachineRequest(t, r, http.MethodGet, "/test")
 			w.WriteHeader(http.StatusBadRequest)
@@ -125,7 +125,7 @@ func TestRequestMachine(t *testing.T) {
 		require.Equal(t, UnexpectedAPIError(http.StatusBadRequest), err)
 	})
 
-	t.Run("No errors", func(t *testing.T) {
+	t.Run("no errors", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requireValidMachineRequest(t, r, http.MethodGet, "/test")
 			w.WriteHeader(http.StatusOK)
@@ -148,7 +148,7 @@ func TestRequestMachine(t *testing.T) {
 }
 
 func TestClientShutdown(t *testing.T) {
-	t.Run("Failed request machine", func(t *testing.T) {
+	t.Run("failed request machine", func(t *testing.T) {
 		server, expectedErr := getInvalidMachineServer(t, http.MethodPost, "/shutdown")
 
 		client := getClientFromServer(server)
@@ -156,7 +156,7 @@ func TestClientShutdown(t *testing.T) {
 		requireMachineError(t, err, expectedErr)
 	})
 
-	t.Run("Successful shutdown", func(t *testing.T) {
+	t.Run("successful shutdown", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requireValidMachineRequest(t, r, http.MethodPost, "/shutdown")
 			w.WriteHeader(http.StatusOK)
@@ -171,7 +171,7 @@ func TestClientShutdown(t *testing.T) {
 }
 
 func TestClientStatus(t *testing.T) {
-	t.Run("Failed request machine", func(t *testing.T) {
+	t.Run("failed request machine", func(t *testing.T) {
 		server, expectedErr := getInvalidMachineServer(t, http.MethodGet, "/status")
 
 		client := getClientFromServer(server)
@@ -194,7 +194,7 @@ func TestClientStatus(t *testing.T) {
 		require.ErrorAs(t, err, &syntaxErr)
 	})
 
-	t.Run("Successful status", func(t *testing.T) {
+	t.Run("successful status", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requireValidMachineRequest(t, r, http.MethodGet, "/status")
 			w.Header().Set("Content-Type", api.ApplicationJSON)

@@ -77,7 +77,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "machine IP is not IPv4")
 	})
 
-	t.Run("Provider error", func(t *testing.T) {
+	t.Run("provider error", func(t *testing.T) {
 		_, err := probe(testMac, testIP, testInterface, ClientProvider(func(ifi *net.Interface) (Client, error) {
 			require.Equal(t, testInterface, ifi)
 			return nil, errors.New("foo")
@@ -85,7 +85,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Request error", func(t *testing.T) {
+	t.Run("request error", func(t *testing.T) {
 		client := fakeARPClient{
 			closeFn: closeFn,
 			requestFn: func(ip netip.Addr) error {
@@ -99,7 +99,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Set deadline error", func(t *testing.T) {
+	t.Run("set deadline error", func(t *testing.T) {
 		client := fakeARPClient{
 			closeFn:   closeFn,
 			requestFn: requestFn,
@@ -115,7 +115,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Read timeout", func(t *testing.T) {
+	t.Run("read timeout", func(t *testing.T) {
 		client := fakeARPClient{
 			closeFn:           closeFn,
 			requestFn:         requestFn,
@@ -131,7 +131,7 @@ func TestProbe(t *testing.T) {
 		require.False(t, online)
 	})
 
-	t.Run("Read error", func(t *testing.T) {
+	t.Run("read error", func(t *testing.T) {
 		client := fakeARPClient{
 			closeFn:           closeFn,
 			requestFn:         requestFn,
@@ -146,7 +146,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Non reply packet", func(t *testing.T) {
+	t.Run("non reply packet", func(t *testing.T) {
 		var counter = 0
 		client := fakeARPClient{
 			closeFn:           closeFn,
@@ -170,7 +170,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Other mac packet", func(t *testing.T) {
+	t.Run("other mac packet", func(t *testing.T) {
 		var counter = 0
 		otherMac := net.HardwareAddr{0xA1, 0xB2, 0xC3, 0xD4, 0xE5, 0xF6}
 		client := fakeARPClient{
@@ -195,7 +195,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Other ip packet", func(t *testing.T) {
+	t.Run("other ip packet", func(t *testing.T) {
 		var counter = 0
 		otherNetIP := netip.AddrFrom4([4]byte{1, 2, 3, 4})
 		client := fakeARPClient{
@@ -220,7 +220,7 @@ func TestProbe(t *testing.T) {
 		require.EqualError(t, err, "foo")
 	})
 
-	t.Run("Machine online", func(t *testing.T) {
+	t.Run("machine online", func(t *testing.T) {
 		client := fakeARPClient{
 			closeFn:           closeFn,
 			requestFn:         requestFn,

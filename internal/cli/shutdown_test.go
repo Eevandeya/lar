@@ -26,7 +26,7 @@ func TestNewShutdownCommand(t *testing.T) {
 		wantOutput            *string
 	}{
 		{
-			name: "Client error",
+			name: "client error",
 			getClient: func() ShutdownClient {
 				return ShutdownFunc(func(machine string) error {
 					require.Equal(t, "foo", machine)
@@ -37,7 +37,7 @@ func TestNewShutdownCommand(t *testing.T) {
 			wantErrString: new("foo"),
 		},
 		{
-			name: "Invalid arg number",
+			name: "invalid arg number",
 			args: []string{"foo", "bar"},
 			wantArgumentNumberErr: new(ArgumentNumberError{
 				Expected: 1,
@@ -45,7 +45,7 @@ func TestNewShutdownCommand(t *testing.T) {
 			}),
 		},
 		{
-			name: "Success",
+			name: "success",
 			getClient: func() ShutdownClient {
 				return ShutdownFunc(func(machine string) error {
 					require.Equal(t, "foo", machine)

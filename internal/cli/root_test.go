@@ -36,8 +36,8 @@ func createTestConfigByContent(t *testing.T, content string) {
 	require.NoError(t, err)
 }
 
-func TestNewRootCommand_Imperative(t *testing.T) {
-	t.Run("Invalid config", func(t *testing.T) {
+func TestNewRootCommand(t *testing.T) {
+	t.Run("invalid config", func(t *testing.T) {
 		cfg := ""
 		var buf bytes.Buffer
 		cmd := NewRootCommand(&buf)
@@ -49,10 +49,19 @@ func TestNewRootCommand_Imperative(t *testing.T) {
 
 		var configErr *config.Error
 		require.ErrorAs(t, err, &configErr)
-		require.ErrorIs(t, err, config.ErrGatewayNotConfigured)
+
+		var configConfigError *config.ConfigError
+		require.ErrorAs(t, err, &configConfigError)
+
+		wantConfigErr := &config.ConfigError{
+			Errors: []config.FieldError{
+				{Field: "gateway", Err: config.ErrMissing},
+			},
+		}
+		require.Equal(t, wantConfigErr, configConfigError)
 	})
 
-	t.Run("No config at config flag path", func(t *testing.T) {
+	t.Run("no config at config flag path", func(t *testing.T) {
 		var buf bytes.Buffer
 		cmd := NewRootCommand(&buf)
 
@@ -67,7 +76,7 @@ func TestNewRootCommand_Imperative(t *testing.T) {
 		require.ErrorAs(t, err, &pathErr)
 	})
 
-	t.Run("No config flag and no config", func(t *testing.T) {
+	t.Run("no config flag and no config", func(t *testing.T) {
 		var buf bytes.Buffer
 		cmd := NewRootCommand(&buf)
 
@@ -80,7 +89,7 @@ func TestNewRootCommand_Imperative(t *testing.T) {
 		require.ErrorIs(t, err, config.ErrNoConfig)
 	})
 
-	t.Run("Debug set by flag", func(t *testing.T) {
+	t.Run("debug set by flag", func(t *testing.T) {
 		t.Cleanup(func() {
 			debug = false
 		})
@@ -99,7 +108,7 @@ func TestNewRootCommand_Imperative(t *testing.T) {
 		require.True(t, debug)
 	})
 
-	t.Run("Successful config with flag", func(t *testing.T) {
+	t.Run("successful config with flag", func(t *testing.T) {
 		cfg := "gateway:\n  address: https://lar.example.com\n  secret: secret\n"
 		var buf bytes.Buffer
 		cmd := NewRootCommand(&buf)
@@ -122,7 +131,7 @@ func TestNewRootCommand_Imperative(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("Successful config without flag", func(t *testing.T) {
+	t.Run("successful config without flag", func(t *testing.T) {
 		cfg := "gateway:\n  address: https://lar.example.com\n  secret: secret\n"
 		var buf bytes.Buffer
 		cmd := NewRootCommand(&buf)
@@ -134,7 +143,7 @@ func TestNewRootCommand_Imperative(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("Subcommands are registered", func(t *testing.T) {
+	t.Run("subcommands are registered", func(t *testing.T) {
 		cmd := NewRootCommand(io.Discard)
 
 		tests := []struct {

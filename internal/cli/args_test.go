@@ -27,7 +27,7 @@ func TestRequireOneArg(t *testing.T) {
 			},
 		},
 		{
-			name: "Multiple args",
+			name: "multiple args",
 			input: []string{
 				"foo",
 				"bar",
