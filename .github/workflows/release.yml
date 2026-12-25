@@ -114,12 +114,15 @@ jobs:
 
       - name: Build
         run: |
+            VERSION="${TAG#v}"
+
             go build \
               -trimpath \
               -o "${{ matrix.binary_name }}" \
-              -ldflags="-X github.com/eevandeya/lar/internal/version.Version=${{ env.TAG }}" \
+              -ldflags="-X github.com/eevandeya/lar/internal/version.Version=${VERSION}" \
               "${{ matrix.path }}"
         env:
+          TAG: ${{ env.TAG }}
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
