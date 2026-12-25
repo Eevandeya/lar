@@ -45,8 +45,6 @@ func handleClientError(output io.Writer, err *client.Error) {
 	var dnsErr *net.DNSError
 
 	switch {
-	// TODO: Post \"https://lar.eevandeya.me/shutdown?machine=thinkpad\": stream error:
-	// stream ID 1; INTERNAL_ERROR; received from peer
 	case errors.As(err, &apiErr):
 		switch apiErr.Code {
 		case api.Unauthorized:
@@ -67,6 +65,12 @@ func handleClientError(output io.Writer, err *client.Error) {
 			printError(output, "gateway failed to send magic packet")
 		case api.SSHFailed:
 			printError(output, "gateway failed to shutdown machine via ssh")
+		case api.WakeNotConfigured:
+			printError(output, "wake is not configured for this machine")
+		case api.ShutdownNotConfigured:
+			printError(output, "shutdown is not configured for this machine")
+		case api.StatusNotConfigured:
+			printError(output, "status is not configured for this machine")
 		default:
 			printError(output, apiErr.Message)
 		}
@@ -93,13 +97,14 @@ func handleClientError(output io.Writer, err *client.Error) {
 
 func handleConfigError(output io.Writer, err *config.Error) {
 	var parseErr *config.ParseError
+	var configErr *config.ConfigError
 
 	switch {
 	case errors.Is(err, config.ErrNoConfig):
 		printError(output, "config was not found or passed through --config")
 
-	case errors.Is(err, config.ErrGatewayNotConfigured):
-		printError(output, "gateway is not configured")
+	case errors.As(err, &configErr):
+		printError(output, config.FormatConfigError(configErr))
 
 	case errors.Is(err, os.ErrNotExist):
 		if pathErr, ok := errors.AsType[*os.PathError](err); ok {
