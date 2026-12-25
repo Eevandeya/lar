@@ -95,10 +95,12 @@ func (h *LarHandler) Handle(_ context.Context, r slog.Record) error {
 	return err
 }
 
-func (h *LarHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+// WithAttrs is not supported.
+func (h *LarHandler) WithAttrs(_ []slog.Attr) slog.Handler {
 	return h
 }
 
-func (h *LarHandler) WithGroup(name string) slog.Handler {
+// WithGroup is not supported.
+func (h *LarHandler) WithGroup(_ string) slog.Handler {
 	return h
 }
