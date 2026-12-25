@@ -7,7 +7,6 @@ import (
 )
 
 var ErrNilConfig = errors.New("config is nil")
-var ErrGatewayNotConfigured = errors.New("no gateway in client config")
 var ErrNoMachines = errors.New("no machines in config")
 
 const minSecretLength = 32

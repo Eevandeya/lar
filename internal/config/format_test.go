@@ -47,18 +47,17 @@ func TestFormatConfigError(t *testing.T) {
     arp-interface: empty value
     port: invalid value
     tls: section is incomplete
-      cert-file: missing requred value
+      cert-file: missing required value
       key-file: empty value
   machines:
     pc1:
-      address: missing requred value
+      address: missing required value
       mac: empty value
       ssh: section is incomplete
         port: invalid value
-        user: missing requred value
+        user: missing required value
         identity-file: empty value
-        os: invalid value
-`,
+        os: invalid value`,
 		},
 		{
 			name:       "emtpy error",
@@ -79,8 +78,7 @@ func TestFormatConfigError(t *testing.T) {
 			),
 			wantOutput: `invalid config:
   server:
-    secret: value is too short
-`,
+    secret: value is too short`,
 		},
 	}
 

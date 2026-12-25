@@ -150,7 +150,7 @@ func (e ConfigError) Error() string {
 }
 
 var (
-	ErrMissing       = errors.New("missing requred value")
+	ErrMissing       = errors.New("missing required value")
 	ErrInvalidValue  = errors.New("invalid value")
 	ErrInvalidFormat = errors.New("invalid format")
 	ErrEmptyValue    = errors.New("empty value")

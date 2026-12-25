@@ -16,7 +16,7 @@ func FormatConfigError(err *ConfigError) string {
 	}
 
 	builder := strings.Builder{}
-	builder.WriteString("invalid config:\n")
+	builder.WriteString("invalid config:")
 
 	for idx := range len(err.Errors) {
 		stack := []struct {
@@ -28,6 +28,7 @@ func FormatConfigError(err *ConfigError) string {
 			cur := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 
+			builder.WriteString("\n")
 			builder.WriteString(strings.Repeat(baseIntent, cur.Indent))
 			builder.WriteString(cur.Node.Field)
 			builder.WriteString(":")
@@ -35,7 +36,6 @@ func FormatConfigError(err *ConfigError) string {
 				builder.WriteString(" ")
 				builder.WriteString(cur.Node.Err.Error())
 			}
-			builder.WriteString("\n")
 
 			for i := len(cur.Node.Errors) - 1; i >= 0; i-- {
 				stack = append(stack, struct {
