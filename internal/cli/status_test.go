@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -26,7 +27,7 @@ func TestNewStatusCommand(t *testing.T) {
 		wantOutput            *string
 	}{
 		{
-			name: "Client error",
+			name: "client error",
 			getClient: func() StatusClient {
 				return StatusFunc(func(machine string) (bool, error) {
 					require.Equal(t, "foo", machine)
@@ -37,7 +38,7 @@ func TestNewStatusCommand(t *testing.T) {
 			wantErrString: new("foo"),
 		},
 		{
-			name: "Quiet success online",
+			name: "quiet success online",
 			getClient: func() StatusClient {
 				return StatusFunc(func(machine string) (bool, error) {
 					require.Equal(t, "foo", machine)
@@ -48,7 +49,7 @@ func TestNewStatusCommand(t *testing.T) {
 			wantExitCodeErr: new(ExitCodeError(0)),
 		},
 		{
-			name: "Quiet success offline",
+			name: "quiet success offline",
 			getClient: func() StatusClient {
 				return StatusFunc(func(machine string) (bool, error) {
 					require.Equal(t, "foo", machine)
@@ -59,7 +60,7 @@ func TestNewStatusCommand(t *testing.T) {
 			wantExitCodeErr: new(ExitCodeError(1)),
 		},
 		{
-			name: "Invalid arg number",
+			name: "invalid arg number",
 			args: []string{"foo", "bar"},
 			wantArgumentNumberErr: new(ArgumentNumberError{
 				Expected: 1,
@@ -67,7 +68,7 @@ func TestNewStatusCommand(t *testing.T) {
 			}),
 		},
 		{
-			name: "Success online",
+			name: "success online",
 			getClient: func() StatusClient {
 				return StatusFunc(func(machine string) (bool, error) {
 					require.Equal(t, "foo", machine)
@@ -75,10 +76,10 @@ func TestNewStatusCommand(t *testing.T) {
 				})
 			},
 			args:       []string{"foo"},
-			wantOutput: new(fmt.Sprintf("foo: %sonline%s\n", Green, Reset)),
+			wantOutput: new(fmt.Sprintf("foo: %sonline%s\n", colors.Green, colors.Reset)),
 		},
 		{
-			name: "Success offline",
+			name: "success offline",
 			getClient: func() StatusClient {
 				return StatusFunc(func(machine string) (bool, error) {
 					require.Equal(t, "foo", machine)
@@ -86,7 +87,7 @@ func TestNewStatusCommand(t *testing.T) {
 				})
 			},
 			args:       []string{"foo"},
-			wantOutput: new(fmt.Sprintf("foo: %soffline%s\n", Red, Reset)),
+			wantOutput: new(fmt.Sprintf("foo: %soffline%s\n", colors.Red, colors.Reset)),
 		},
 	}
 

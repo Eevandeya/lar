@@ -21,11 +21,19 @@ const (
 	maxHeaderBytes = 1 << 20
 )
 
+type ShutdownConfig struct {
+	IP      net.IP
+	SSHPort uint16
+	KeyPath string
+	User    string
+	OS      config.OS
+}
+
 type Dependencies struct {
 	InterfaceByName func(name string) (*net.Interface, error)
 	ArpProbe        func(macAddr net.HardwareAddr, machineIP net.IP, ifi *net.Interface) (bool, error)
 	Wake            func(macAddr net.HardwareAddr, ip net.IP) error
-	Shutdown        func(user string, keyPath string, machineIP net.IP, sshPort uint16) error
+	Shutdown        func(ShutdownConfig) error
 }
 
 type Server struct {
@@ -40,7 +48,15 @@ func NewServerWithDependencies(cfg *config.GatewayConfig) *Server {
 		InterfaceByName: net.InterfaceByName,
 		ArpProbe:        arp.Probe,
 		Wake:            wol.Wake,
-		Shutdown:        ssh.Shutdown,
+		Shutdown: func(cfg ShutdownConfig) error {
+			return ssh.Shutdown(ssh.Config{
+				IP:      cfg.IP,
+				Port:    cfg.SSHPort,
+				KeyPath: cfg.KeyPath,
+				User:    cfg.User,
+				OS:      cfg.OS,
+			})
+		},
 	})
 }
 
@@ -55,7 +71,7 @@ func NewServer(cfg *config.GatewayConfig, deps Dependencies) *Server {
 
 	httpServer := &http.Server{
 		Addr: net.JoinHostPort(
-			net.IP(s.cfg.Server.Host).String(),
+			s.cfg.Server.Host.String(),
 			strconv.FormatUint(uint64(s.cfg.Server.Port), 10)),
 		Handler:        handler,
 		ReadTimeout:    readTimeout,

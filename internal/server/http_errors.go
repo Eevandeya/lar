@@ -21,7 +21,7 @@ func writeError(w http.ResponseWriter, statusCode int, code api.ErrorCode, messa
 }
 
 func writeAuthError(w http.ResponseWriter) {
-	if err := writeError(w, http.StatusUnauthorized, api.ErrUnauthorized, "invalid credentials"); err != nil {
+	if err := writeError(w, http.StatusUnauthorized, api.Unauthorized, "invalid credentials"); err != nil {
 		slog.Error("failed to write error response", "err", err)
 	}
 }

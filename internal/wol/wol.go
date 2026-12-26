@@ -34,10 +34,7 @@ func wake(macAddr net.HardwareAddr, ip net.IP, port uint16) error {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		_ = conn.Close() // escaping goland checks
-		// TODO: get rid of those escapes in project
-	}()
+	defer conn.Close()
 
 	_, err = conn.Write(magicPacket)
 	if err != nil {

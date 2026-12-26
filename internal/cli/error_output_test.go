@@ -29,12 +29,12 @@ func TestIsCobraError(t *testing.T) {
 		wantOutput bool
 	}{
 		{
-			name:       "Cobra error",
+			name:       "cobra error",
 			err:        errors.New("flag needs an argument: --config"),
 			wantOutput: true,
 		},
 		{
-			name:       "Not a cobra error",
+			name:       "not a cobra error",
 			err:        errors.New("foo"),
 			wantOutput: false,
 		},
@@ -54,62 +54,77 @@ func TestHandleClientError(t *testing.T) {
 		wantOutput string
 	}{
 		{
-			name:       "Connection refused",
+			name:       "connection refused",
 			err:        syscall.ECONNREFUSED,
 			wantOutput: fmt.Sprintf("%s connection to gateway was refused\n", errorPrefix),
 		},
 		{
-			name: "Unauthorized",
+			name: "unauthorized",
 			err: client.APIError{
-				Code: api.ErrUnauthorized,
+				Code: api.Unauthorized,
 			},
 			wantOutput: fmt.Sprintf("%s authentication failed\n", errorPrefix),
 		},
 		{
-			name:       "Missing machine name",
-			err:        client.APIError{Code: api.ErrMissingMachineName},
+			name:       "missing machine name",
+			err:        client.APIError{Code: api.MissingMachineName},
 			wantOutput: fmt.Sprintf("%s gateway did not receive machine name\n", errorPrefix),
 		},
 		{
-			name: "Invalid machine name",
+			name: "invalid machine name",
 			err: client.MachineError{
 				MachineName: "pc1",
-				Err:         client.APIError{Code: api.ErrInvalidMachineName},
+				Err:         client.APIError{Code: api.InvalidMachineName},
 			},
 			wantOutput: fmt.Sprintf("%s machine 'pc1' not found\n", errorPrefix),
 		},
 		{
-			name:       "Invalid machine name without machine details",
-			err:        client.APIError{Code: api.ErrInvalidMachineName},
+			name:       "invalid machine name without machine details",
+			err:        client.APIError{Code: api.InvalidMachineName},
 			wantOutput: fmt.Sprintf("%s machine not found\n", errorPrefix),
 		},
 		{
-			name:       "Interface unavailable",
-			err:        client.APIError{Code: api.ErrInterfaceUnavailable},
+			name:       "interface unavailable",
+			err:        client.APIError{Code: api.InterfaceUnavailable},
 			wantOutput: fmt.Sprintf("%s network interface on gateway is unavailable\n", errorPrefix),
 		},
 		{
 			name:       "ARP probing failed",
-			err:        client.APIError{Code: api.ErrARPProbingFailed},
+			err:        client.APIError{Code: api.ARPProbingFailed},
 			wantOutput: fmt.Sprintf("%s gateway failed to check machine status\n", errorPrefix),
 		},
 		{
 			name:       "WOL failed",
-			err:        client.APIError{Code: api.ErrWOLFailed},
+			err:        client.APIError{Code: api.WOLFailed},
 			wantOutput: fmt.Sprintf("%s gateway failed to send magic packet\n", errorPrefix),
 		},
 		{
 			name:       "SSH failed",
-			err:        client.APIError{Code: api.ErrSSHFailed},
+			err:        client.APIError{Code: api.SSHFailed},
 			wantOutput: fmt.Sprintf("%s gateway failed to shutdown machine via ssh\n", errorPrefix),
 		},
 		{
-			name:       "Unknown API error",
+			name:       "wake not configured",
+			err:        client.APIError{Code: api.WakeNotConfigured},
+			wantOutput: fmt.Sprintf("%s wake is not configured for this machine\n", errorPrefix),
+		},
+		{
+			name:       "shutdown not configured",
+			err:        client.APIError{Code: api.ShutdownNotConfigured},
+			wantOutput: fmt.Sprintf("%s shutdown is not configured for this machine\n", errorPrefix),
+		},
+		{
+			name:       "status not configured",
+			err:        client.APIError{Code: api.StatusNotConfigured},
+			wantOutput: fmt.Sprintf("%s status is not configured for this machine\n", errorPrefix),
+		},
+		{
+			name:       "unknown API error",
 			err:        client.APIError{Message: "gateway failure"},
 			wantOutput: fmt.Sprintf("%s gateway failure\n", errorPrefix),
 		},
 		{
-			name:       "Unexpected API response",
+			name:       "unexpected API response",
 			err:        client.UnexpectedAPIError(502),
 			wantOutput: fmt.Sprintf("%s unexpected response from gateway (HTTP 502)\n", errorPrefix),
 		},
@@ -119,12 +134,12 @@ func TestHandleClientError(t *testing.T) {
 			wantOutput: fmt.Sprintf("%s failed to resolve gateway\n", errorPrefix),
 		},
 		{
-			name:       "Connection timed out",
+			name:       "connection timed out",
 			err:        timeoutError{},
 			wantOutput: fmt.Sprintf("%s connection to gateway timed out\n", errorPrefix),
 		},
 		{
-			name:       "Unknown client error",
+			name:       "unknown client error",
 			err:        errors.New("unexpected client failure"),
 			wantOutput: fmt.Sprintf("%s client operation failed\n", errorPrefix),
 		},
@@ -148,17 +163,24 @@ func TestHandleConfigError(t *testing.T) {
 		wantOutput string
 	}{
 		{
-			name:       "Config was not found",
+			name:       "config was not found",
 			err:        config.ErrNoConfig,
 			wantOutput: fmt.Sprintf("%s config was not found or passed through --config\n", errorPrefix),
 		},
 		{
-			name:       "Gateway is not configured",
-			err:        config.ErrGatewayNotConfigured,
-			wantOutput: fmt.Sprintf("%s gateway is not configured\n", errorPrefix),
+			name: "invalid config",
+			err: &config.ConfigError{
+				Errors: []config.FieldError{
+					{
+						Field: "gateway",
+						Err:   config.ErrMissing,
+					},
+				},
+			},
+			wantOutput: fmt.Sprintf("%s invalid config:\n  gateway: missing required value\n", errorPrefix),
 		},
 		{
-			name: "Config path was not found",
+			name: "config path was not found",
 			err: &os.PathError{
 				Op:   "open",
 				Path: "/tmp/config.yaml",
@@ -167,19 +189,19 @@ func TestHandleConfigError(t *testing.T) {
 			wantOutput: fmt.Sprintf("%s config was not found at path '/tmp/config.yaml'\n", errorPrefix),
 		},
 		{
-			name:       "Config was not found without path",
+			name:       "config was not found without path",
 			err:        os.ErrNotExist,
 			wantOutput: fmt.Sprintf("%s config was not found\n", errorPrefix),
 		},
 		{
-			name: "Config parsing failed",
+			name: "config parsing failed",
 			err: &config.ParseError{
 				Err: errors.New("invalid yaml"),
 			},
 			wantOutput: fmt.Sprintf("%s failed to parse config\n", errorPrefix),
 		},
 		{
-			name:       "Unknown config error",
+			name:       "unknown config error",
 			err:        errors.New("unexpected config failure"),
 			wantOutput: fmt.Sprintf("%s config operation failed\n", errorPrefix),
 		},
@@ -210,15 +232,15 @@ func TestHandleError(t *testing.T) {
 		wantOutput    string
 	}{
 		{
-			name: "Client error",
+			name: "client error",
 			err: &client.Error{
-				Err: client.APIError{Code: api.ErrUnauthorized},
+				Err: client.APIError{Code: api.Unauthorized},
 			},
 			wantIntOutput: 1,
 			wantOutput:    fmt.Sprintf("%s authentication failed\n", errorPrefix),
 		},
 		{
-			name:          "Config error",
+			name:          "config error",
 			err:           &config.Error{Err: config.ErrNoConfig},
 			wantIntOutput: 1,
 			wantOutput: fmt.Sprintf(
@@ -227,13 +249,13 @@ func TestHandleError(t *testing.T) {
 			),
 		},
 		{
-			name:          "Exit code error",
+			name:          "exit code error",
 			err:           ExitCodeError(7),
 			wantIntOutput: 7,
 			wantOutput:    "",
 		},
 		{
-			name:          "Unknown Cobra command",
+			name:          "unknown Cobra command",
 			err:           errors.New("unknown command wake"),
 			wantIntOutput: 1,
 			wantOutput:    fmt.Sprintf("%s unknown command wake\n\n%s\n", errorPrefix, usage),
@@ -245,7 +267,7 @@ func TestHandleError(t *testing.T) {
 			wantOutput:    fmt.Sprintf("%s flag needs an argument: --config\n\n%s\n", errorPrefix, usage),
 		},
 		{
-			name: "Argument count error",
+			name: "argument count error",
 			err: &ArgumentNumberError{
 				Expected: 2,
 				Got:      1,
@@ -259,13 +281,13 @@ func TestHandleError(t *testing.T) {
 			),
 		},
 		{
-			name:          "Flag does not exist",
+			name:          "flag does not exist",
 			err:           flagErr,
 			wantIntOutput: 1,
 			wantOutput:    fmt.Sprintf("%s %s\n\n%s\n", errorPrefix, flagErr.Error(), usage),
 		},
 		{
-			name:          "Unknown error",
+			name:          "unknown error",
 			err:           errors.New("unexpected error"),
 			wantIntOutput: 1,
 			wantOutput:    fmt.Sprintf("%s an unexpected error occurred\n", errorPrefix),

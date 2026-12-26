@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -17,15 +18,14 @@ import (
 
 var testMachineName = "pc1"
 var testInterfaceName = "eth0"
+var testUser = "user"
+var testFilePath = "path/to/file"
+var testPort uint16 = 222
+var testOS config.OS = "linux"
 
-func getTestConfigMac() config.MACAddr {
-	mac, _ := net.ParseMAC("00:1A:2B:3C:4D:5E")
-	return config.MACAddr(mac)
-}
-
-var testMACAddr = getTestConfigMac()
-var testIPAddr = config.IP(net.ParseIP("192.168.1.67"))
-var testBroadcastIP = config.IP(net.ParseIP("255.255.255.255"))
+var testMACAddr, _ = net.ParseMAC("00:1A:2B:3C:4D:5E")
+var testIPAddr = net.ParseIP("192.168.1.67")
+var testBroadcastIP = net.ParseIP("255.255.255.255")
 
 func requireAPIError(t *testing.T, expected *api.Error, actualJSON io.Reader) {
 	t.Helper()
@@ -47,17 +47,25 @@ func requireAPIError(t *testing.T, expected *api.Error, actualJSON io.Reader) {
 	require.Equal(t, expected.Message, actual.Error.Message)
 }
 
-func getServerWithMachine(machineName string, deps Dependencies) *Server {
+func getServerWithMachine(machineName string, deps Dependencies, caps config.MachineCapabilities) *Server {
 	return &Server{
 		cfg: &config.GatewayConfig{
 			Server: config.Server{
 				Broadcast:        testBroadcastIP,
-				ARPInterfaceName: testInterfaceName,
+				ARPInterfaceName: new("eth0"),
 			},
 			Machines: map[string]*config.Machine{
 				machineName: {
-					MAC:     testMACAddr,
-					Address: testIPAddr,
+					Name:         machineName,
+					MAC:          testMACAddr,
+					Address:      testIPAddr,
+					Capabilities: caps,
+					SSHConfig: &config.SSHConfig{
+						User:             testUser,
+						IdentityFilePath: testFilePath,
+						Port:             testPort,
+						OS:               testOS,
+					},
 				},
 			},
 		},
@@ -86,7 +94,7 @@ func TestServerGetMachineOrWriteError(t *testing.T) {
 		wantStatusCode  int
 	}{
 		{
-			name: "Success",
+			name: "success",
 			query: url.Values{
 				"machine": []string{
 					testMachineName,
@@ -95,24 +103,24 @@ func TestServerGetMachineOrWriteError(t *testing.T) {
 			wantStatusCode: http.StatusOK, // http.Recorder initialized with .Code == 200
 		},
 		{
-			name:  "No machine name",
+			name:  "no machine name",
 			query: url.Values{},
 			wantResponseErr: &api.Error{
-				Code:    api.ErrMissingMachineName,
+				Code:    api.MissingMachineName,
 				Message: "missing machine name query param",
 			},
 			wantStatusCode: http.StatusBadRequest,
 			wantErr:        errors.New("machine name query is missing in query"),
 		},
 		{
-			name: "Invalid machine name",
+			name: "invalid machine name",
 			query: url.Values{
 				"machine": []string{
 					"invalid_machine",
 				},
 			},
 			wantResponseErr: &api.Error{
-				Code:    api.ErrInvalidMachineName,
+				Code:    api.InvalidMachineName,
 				Message: "invalid machine name",
 			},
 			wantStatusCode: http.StatusBadRequest,
@@ -148,24 +156,38 @@ func TestServerStatusHandler(t *testing.T) {
 		machineName         string
 		interfaceByNameFunc func(name string) (*net.Interface, error)
 		arpProbeFunc        func(macAddr net.HardwareAddr, machineIP net.IP, ifi *net.Interface) (bool, error)
+		statusCapability    bool
 		wantStatusCode      int
 		wantErrResponse     *api.ErrorResponse
 		wantSuccessResponse *api.StatusResponse
 	}{
 		{
-			name:           "Invalid machine name",
+			name:           "invalid machine name",
 			machineName:    "invalid_machine",
 			wantStatusCode: http.StatusBadRequest,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInvalidMachineName,
+					Code:    api.InvalidMachineName,
 					Message: "invalid machine name",
 				},
 			},
 		},
 		{
-			name:        "Interface unavailable",
-			machineName: testMachineName,
+			name:             "no status capability",
+			machineName:      testMachineName,
+			statusCapability: false,
+			wantStatusCode:   http.StatusConflict,
+			wantErrResponse: &api.ErrorResponse{
+				Error: &api.Error{
+					Code:    api.StatusNotConfigured,
+					Message: fmt.Sprintf("status capability is not configured for machine '%s'", testMachineName),
+				},
+			},
+		},
+		{
+			name:             "interface unavailable",
+			machineName:      testMachineName,
+			statusCapability: true,
 			interfaceByNameFunc: func(name string) (*net.Interface, error) {
 				require.Equal(t, testInterfaceName, name)
 				return nil, errors.New("foobar")
@@ -173,14 +195,15 @@ func TestServerStatusHandler(t *testing.T) {
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInterfaceUnavailable,
+					Code:    api.InterfaceUnavailable,
 					Message: "configured interface is unavailable",
 				},
 			},
 		},
 		{
-			name:        "ARP probing fail",
-			machineName: testMachineName,
+			name:             "ARP probing fail",
+			machineName:      testMachineName,
+			statusCapability: true,
 			interfaceByNameFunc: func(name string) (*net.Interface, error) {
 				require.Equal(t, testInterfaceName, name)
 				return &net.Interface{}, nil
@@ -193,14 +216,15 @@ func TestServerStatusHandler(t *testing.T) {
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrARPProbingFailed,
+					Code:    api.ARPProbingFailed,
 					Message: "arp probing has failed",
 				},
 			},
 		},
 		{
-			name:        "Success",
-			machineName: testMachineName,
+			name:             "success",
+			machineName:      testMachineName,
+			statusCapability: true,
 			interfaceByNameFunc: func(name string) (*net.Interface, error) {
 				return &net.Interface{}, nil
 			},
@@ -220,9 +244,12 @@ func TestServerStatusHandler(t *testing.T) {
 				InterfaceByName: tt.interfaceByNameFunc,
 				ArpProbe:        tt.arpProbeFunc,
 			}
+			caps := config.MachineCapabilities{
+				Status: tt.statusCapability,
+			}
 
 			rec := httptest.NewRecorder()
-			s := getServerWithMachine(testMachineName, deps)
+			s := getServerWithMachine(testMachineName, deps, caps)
 			req := getRequestWithMachine(t, tt.machineName, http.MethodGet)
 
 			s.statusHandler(rec, req)
@@ -247,38 +274,53 @@ func TestServerWakeHandler(t *testing.T) {
 	tests := []struct {
 		name            string
 		machineName     string
+		wakeCapability  bool
 		wakeFunc        func(macAddr net.HardwareAddr, ip net.IP) error
 		wantStatusCode  int
 		wantErrResponse *api.ErrorResponse
 	}{
 		{
-			name:           "Invalid machine name",
+			name:           "invalid machine name",
 			machineName:    "invalid_machine",
 			wantStatusCode: http.StatusBadRequest,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInvalidMachineName,
+					Code:    api.InvalidMachineName,
 					Message: "invalid machine name",
 				},
 			},
 		},
 		{
-			name:        "WOL fail",
-			machineName: testMachineName,
+			name:           "no wake capability",
+			machineName:    testMachineName,
+			wakeCapability: false,
+			wantStatusCode: http.StatusConflict,
+			wantErrResponse: &api.ErrorResponse{
+				Error: &api.Error{
+					Code:    api.WakeNotConfigured,
+					Message: fmt.Sprintf("wake capability is not configured for machine '%s'", testMachineName),
+				},
+			},
+		},
+		{
+			name:           "WOL fail",
+			machineName:    testMachineName,
+			wakeCapability: true,
 			wakeFunc: func(macAddr net.HardwareAddr, ip net.IP) error {
 				return errors.New("foobar")
 			},
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrWOLFailed,
+					Code:    api.WOLFailed,
 					Message: "wake-on-lan failed",
 				},
 			},
 		},
 		{
-			name:        "Success",
-			machineName: testMachineName,
+			name:           "success",
+			machineName:    testMachineName,
+			wakeCapability: true,
 			wakeFunc: func(macAddr net.HardwareAddr, ip net.IP) error {
 				require.Equal(t, net.HardwareAddr(testMACAddr), macAddr)
 				require.Equal(t, net.IP(testBroadcastIP), ip)
@@ -293,9 +335,12 @@ func TestServerWakeHandler(t *testing.T) {
 			deps := Dependencies{
 				Wake: tt.wakeFunc,
 			}
+			caps := config.MachineCapabilities{
+				Wake: tt.wakeCapability,
+			}
 
 			rec := httptest.NewRecorder()
-			s := getServerWithMachine(testMachineName, deps)
+			s := getServerWithMachine(testMachineName, deps, caps)
 			req := getRequestWithMachine(t, tt.machineName, http.MethodPost)
 
 			s.wakeHandler(rec, req)
@@ -311,41 +356,66 @@ func TestServerWakeHandler(t *testing.T) {
 
 func TestServerShutdownHandler(t *testing.T) {
 	tests := []struct {
-		name            string
-		machineName     string
-		shutdownFunc    func(user, keyPath string, machineIP net.IP, sshPort uint16) error
-		wantStatusCode  int
-		wantErrResponse *api.ErrorResponse
+		name               string
+		machineName        string
+		shutdownCapability bool
+		shutdownFunc       func(ShutdownConfig) error
+		wantStatusCode     int
+		wantErrResponse    *api.ErrorResponse
 	}{
 		{
-			name:           "Invalid machine name",
+			name:           "invalid machine name",
 			machineName:    "invalid_machine",
 			wantStatusCode: http.StatusBadRequest,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrInvalidMachineName,
+					Code:    api.InvalidMachineName,
 					Message: "invalid machine name",
 				},
 			},
 		},
 		{
-			name:        "SSH shutdown fail",
-			machineName: testMachineName,
-			shutdownFunc: func(user, keyPath string, machineIP net.IP, sshPort uint16) error {
+			name:               "no shutdown capability",
+			machineName:        testMachineName,
+			shutdownCapability: false,
+			wantStatusCode:     http.StatusConflict,
+			wantErrResponse: &api.ErrorResponse{
+				Error: &api.Error{
+					Code:    api.ShutdownNotConfigured,
+					Message: fmt.Sprintf("shutdown capability is not configured for machine '%s'", testMachineName),
+				},
+			},
+		},
+		{
+			name:               "SSH shutdown fail",
+			machineName:        testMachineName,
+			shutdownCapability: true,
+			shutdownFunc: func(cfg ShutdownConfig) error {
+				require.Equal(t, testIPAddr, cfg.IP)
+				require.Equal(t, testPort, cfg.SSHPort)
+				require.Equal(t, testFilePath, cfg.KeyPath)
+				require.Equal(t, testUser, cfg.User)
+				require.Equal(t, testOS, cfg.OS)
 				return errors.New("foobar")
 			},
 			wantStatusCode: http.StatusInternalServerError,
 			wantErrResponse: &api.ErrorResponse{
 				Error: &api.Error{
-					Code:    api.ErrSSHFailed,
+					Code:    api.SSHFailed,
 					Message: "ssh to machine failed",
 				},
 			},
 		},
 		{
-			name:        "Success",
-			machineName: testMachineName,
-			shutdownFunc: func(user, keyPath string, machineIP net.IP, sshPort uint16) error {
+			name:               "success",
+			machineName:        testMachineName,
+			shutdownCapability: true,
+			shutdownFunc: func(cfg ShutdownConfig) error {
+				require.Equal(t, testIPAddr, cfg.IP)
+				require.Equal(t, testPort, cfg.SSHPort)
+				require.Equal(t, testFilePath, cfg.KeyPath)
+				require.Equal(t, testUser, cfg.User)
+				require.Equal(t, testOS, cfg.OS)
 				return nil
 			},
 			wantStatusCode: http.StatusOK,
@@ -357,9 +427,12 @@ func TestServerShutdownHandler(t *testing.T) {
 			deps := Dependencies{
 				Shutdown: tt.shutdownFunc,
 			}
+			caps := config.MachineCapabilities{
+				Shutdown: tt.shutdownCapability,
+			}
 
 			rec := httptest.NewRecorder()
-			s := getServerWithMachine(testMachineName, deps)
+			s := getServerWithMachine(testMachineName, deps, caps)
 			req := getRequestWithMachine(t, tt.machineName, http.MethodPost)
 
 			s.shutdownHandler(rec, req)

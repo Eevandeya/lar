@@ -9,11 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"testing"
 	"time"
 
 	"github.com/eevandeya/lar/internal/cli"
+	"github.com/eevandeya/lar/internal/colors"
 	"github.com/eevandeya/lar/internal/config"
 	"github.com/eevandeya/lar/internal/server"
 	"github.com/stretchr/testify/require"
@@ -42,14 +42,15 @@ func Test(t *testing.T) {
 		ArpProbe: func(macAddr net.HardwareAddr, machineIP net.IP, ifi *net.Interface) (bool, error) {
 			return true, nil
 		},
-		Shutdown: func(user, keyPath string, machineIP net.IP, sshPort uint16) error {
+		Shutdown: func(cfg server.ShutdownConfig) error {
 			return nil
 		},
 	}
 
+	// port 0 is not allowed in gateway configuration
+	// though it used here for easier testing
 	listener, err := net.Listen("tcp",
-		net.JoinHostPort(net.IP(gatewayConfig.Server.Host).String(),
-			strconv.FormatUint(uint64(gatewayConfig.Server.Port), 10)))
+		net.JoinHostPort(gatewayConfig.Server.Host.String(), "0"))
 	require.NoError(t, err)
 
 	srv := server.NewServer(gatewayConfig, deps)
@@ -76,7 +77,7 @@ func Test(t *testing.T) {
 	require.NoError(t, err)
 	defer file.Close()
 
-	rawClientConfig := fmt.Sprintf("gateway:\n  address: %s\n  secret: secret\n", address)
+	rawClientConfig := fmt.Sprintf("gateway:\n  address: %s\n  secret: %s\n", address, gatewayConfig.Server.Secret)
 
 	_, err = file.WriteString(rawClientConfig)
 	require.NoError(t, err)
@@ -89,7 +90,7 @@ func Test(t *testing.T) {
 		err = rootCmd.Execute()
 		require.NoError(t, err)
 
-		expectedOutput := fmt.Sprintf("pc1: %swake request sent%s\n", cli.Blue, cli.Reset)
+		expectedOutput := fmt.Sprintf("pc1: %swake request sent%s\n", colors.Blue, colors.Reset)
 		require.Equal(t, []byte(expectedOutput), buf.Bytes())
 	})
 
@@ -101,7 +102,7 @@ func Test(t *testing.T) {
 		err = rootCmd.Execute()
 		require.NoError(t, err)
 
-		expectedOutput := fmt.Sprintf("pc1: %sonline%s\n", cli.Green, cli.Reset)
+		expectedOutput := fmt.Sprintf("pc1: %sonline%s\n", colors.Green, colors.Reset)
 		require.Equal(t, []byte(expectedOutput), buf.Bytes())
 	})
 
@@ -113,7 +114,7 @@ func Test(t *testing.T) {
 		err = rootCmd.Execute()
 		require.NoError(t, err)
 
-		expectedOutput := fmt.Sprintf("pc1: %sshutdown successful%s\n", cli.Cyan, cli.Reset)
+		expectedOutput := fmt.Sprintf("pc1: %sshutdown successful%s\n", colors.Cyan, colors.Reset)
 		require.Equal(t, []byte(expectedOutput), buf.Bytes())
 	})
 }

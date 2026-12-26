@@ -55,7 +55,7 @@ func (c *fakeInnerMdlayherClient) Close() error {
 }
 
 func TestMdlayherARPClientRequest(t *testing.T) {
-	t.Run("Request error", func(t *testing.T) {
+	t.Run("request error", func(t *testing.T) {
 		expectedErr := errors.New("foo")
 		fakeInnerClient := fakeInnerMdlayherClient{requestErr: expectedErr}
 		client := mdlayherARPClient{&fakeInnerClient}
@@ -67,7 +67,7 @@ func TestMdlayherARPClientRequest(t *testing.T) {
 		require.ErrorIs(t, err, expectedErr)
 	})
 
-	t.Run("Reqeust success", func(t *testing.T) {
+	t.Run("reqeust success", func(t *testing.T) {
 		fakeInnerClient := fakeInnerMdlayherClient{}
 		client := mdlayherARPClient{&fakeInnerClient}
 
@@ -81,7 +81,7 @@ func TestMdlayherARPClientRequest(t *testing.T) {
 }
 
 func TestMdlayherARPClientSetReadDeadline(t *testing.T) {
-	t.Run("Set deadline error", func(t *testing.T) {
+	t.Run("set deadline error", func(t *testing.T) {
 		expectedErr := errors.New("foo")
 		fakeInnerClient := fakeInnerMdlayherClient{setDeadlineErr: expectedErr}
 		client := mdlayherARPClient{&fakeInnerClient}
@@ -92,7 +92,7 @@ func TestMdlayherARPClientSetReadDeadline(t *testing.T) {
 		require.ErrorIs(t, err, expectedErr)
 	})
 
-	t.Run("Set deadline success", func(t *testing.T) {
+	t.Run("set deadline success", func(t *testing.T) {
 		fakeInnerClient := fakeInnerMdlayherClient{}
 		client := mdlayherARPClient{&fakeInnerClient}
 
@@ -105,7 +105,7 @@ func TestMdlayherARPClientSetReadDeadline(t *testing.T) {
 }
 
 func TestMdlayherARPClientClose(t *testing.T) {
-	t.Run("Close error", func(t *testing.T) {
+	t.Run("close error", func(t *testing.T) {
 		expectedErr := errors.New("foo")
 		fakeInnerClient := fakeInnerMdlayherClient{closeErr: expectedErr}
 		client := mdlayherARPClient{&fakeInnerClient}
@@ -114,7 +114,7 @@ func TestMdlayherARPClientClose(t *testing.T) {
 		require.ErrorIs(t, err, expectedErr)
 	})
 
-	t.Run("Close success", func(t *testing.T) {
+	t.Run("close success", func(t *testing.T) {
 		fakeInnerClient := fakeInnerMdlayherClient{}
 		client := mdlayherARPClient{&fakeInnerClient}
 
@@ -125,7 +125,7 @@ func TestMdlayherARPClientClose(t *testing.T) {
 }
 
 func TestMdlayherARPClientRead(t *testing.T) {
-	t.Run("Read error", func(t *testing.T) {
+	t.Run("read error", func(t *testing.T) {
 		expectedErr := errors.New("foo")
 		fakeInnerClient := fakeInnerMdlayherClient{readErr: expectedErr}
 		client := mdlayherARPClient{&fakeInnerClient}
@@ -135,7 +135,7 @@ func TestMdlayherARPClientRead(t *testing.T) {
 		require.ErrorIs(t, err, expectedErr)
 	})
 
-	t.Run("Read success", func(t *testing.T) {
+	t.Run("read success", func(t *testing.T) {
 		fakeInnerClient := &fakeInnerMdlayherClient{
 			packet: &arp.Packet{
 				Operation:          arp.OperationReply,

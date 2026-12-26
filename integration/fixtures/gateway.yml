@@ -1,14 +1,16 @@
 server:
+  secret: ba508cb6a7dfaf5a969ac94ff940c946d824e934baf7f18929134cacba2fcda1
   host: 127.0.0.1
-  port: 0
   broadcast: 192.168.1.255
-  secret: secret
   arp-interface: eth0
+  port: 8080 # not actually used in integration test
 
 machines:
   pc1:
-    user: user
     address: 192.168.1.23
-    identity-file: path/to/file
     mac: 00:1A:2B:3C:4D:5E
-    ssh-port: 22
+    ssh:
+      port: 22
+      user: user
+      identity-file: path/to/file
+      os: linux

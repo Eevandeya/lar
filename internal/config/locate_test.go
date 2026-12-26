@@ -75,14 +75,14 @@ func TestLocateClientConfig(t *testing.T) {
 		}
 	})
 
-	t.Run("Not exist", func(t *testing.T) {
+	t.Run("config not found", func(t *testing.T) {
 		_, err := LocateClientConfig()
 		if !errors.Is(err, ErrNoConfig) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
 
-	t.Run("Config is directory", func(t *testing.T) {
+	t.Run("config is directory", func(t *testing.T) {
 		path := filepath.Join(testHomeDir, ".config", "lar", "config.yaml")
 		err = os.Mkdir(path, 0755)
 		if err != nil {

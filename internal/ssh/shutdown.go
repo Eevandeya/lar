@@ -4,22 +4,22 @@ import (
 	"net"
 	"os"
 	"strconv"
+
+	"github.com/eevandeya/lar/internal/config"
 )
 
-const poweroffCmd = "sudo poweroff"
-
-func Shutdown(user, keyPath string, machineIP net.IP, sshPort uint16) error {
-	return shutdown(user, keyPath, machineIP, sshPort, ClientProvider(NewSSHClient))
+func Shutdown(cfg Config) error {
+	return shutdown(cfg, ClientProvider(NewSSHClient))
 }
 
-func shutdown(user, keyPath string, machineIP net.IP, sshPort uint16, provider ClientProvider) error {
-	key, err := os.ReadFile(keyPath)
+func shutdown(cfg Config, provider ClientProvider) error {
+	key, err := os.ReadFile(cfg.KeyPath)
 	if err != nil {
 		return err
 	}
 
-	addr := net.JoinHostPort(machineIP.String(), strconv.FormatUint(uint64(sshPort), 10))
-	client, err := provider(addr, user, key)
+	addr := net.JoinHostPort(cfg.IP.String(), strconv.FormatUint(uint64(cfg.Port), 10))
+	client, err := provider(addr, cfg.User, key)
 	if err != nil {
 		return err
 	}
@@ -35,10 +35,21 @@ func shutdown(user, keyPath string, machineIP net.IP, sshPort uint16, provider C
 		_ = session.Close()
 	}()
 
-	err = session.Run(poweroffCmd)
+	err = session.Run(shutdownCommand(cfg.OS))
 	if err != nil {
 		return err
 	}
 
 	return nil
+}
+
+func shutdownCommand(os config.OS) string {
+	switch os {
+	case config.OSLinux, config.OSMacOS:
+		return "sudo shutdown -h now"
+	case config.OSWindows:
+		return "shutdown /s /t 0"
+	default:
+		panic("unsupported OS")
+	}
 }
